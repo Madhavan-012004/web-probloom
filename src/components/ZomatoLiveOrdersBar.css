@@ -1,0 +1,954 @@
+.zomato-order-banner-fixed {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9998;
+    max-width: 420px;
+    width: 100%;
+    animation: zomatoSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes zomatoSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.zomato-order-card-popup {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 2px solid #cb202d;
+    box-shadow: 0 20px 40px -10px rgba(203, 32, 45, 0.3), 0 0 0 1px rgba(0,0,0,0.05);
+    overflow: hidden;
+    color: #1e293b;
+}
+
+.zomato-card-top {
+    background: #cb202d;
+    color: #ffffff;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.zomato-brand-tag {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+}
+
+.zomato-dot-pulse {
+    width: 9px;
+    height: 9px;
+    background: #22c55e;
+    border-radius: 50%;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.4);
+    animation: zomatoPulse 1.5s infinite;
+}
+
+@keyframes zomatoPulse {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+    70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+
+.zomato-order-tag {
+    background: rgba(255, 255, 255, 0.2);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+
+.zomato-top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.zomato-order-state-badge {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 12px;
+    text-transform: uppercase;
+}
+
+.zomato-order-state-badge.state-placed {
+    background: #fef08a;
+    color: #854d0e;
+}
+
+.zomato-order-state-badge.state-confirmed {
+    background: #bbf7d0;
+    color: #166534;
+}
+
+.zomato-order-state-badge.state-ready {
+    background: #bfdbfe;
+    color: #1e40af;
+}
+
+.zomato-order-state-badge.state-rider_assigned {
+    background: #fed7aa;
+    color: #9a3412;
+}
+
+.zomato-order-state-badge.state-picked_up {
+    background: #e9d5ff;
+    color: #6b21a8;
+}
+
+.zomato-dismiss-btn {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.zomato-card-content {
+    padding: 16px;
+}
+
+.zomato-cust-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #334155;
+}
+
+.zomato-items-list {
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 10px 12px;
+    max-height: 140px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.zomato-item-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+}
+
+.zomato-item-line .qty {
+    font-weight: 700;
+    color: #cb202d;
+    width: 26px;
+}
+
+.zomato-item-line .name {
+    flex: 1;
+    color: #1e293b;
+    padding: 0 4px;
+}
+
+.zomato-item-line .price {
+    font-weight: 600;
+    color: #475569;
+}
+
+.zomato-totals-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13.5px;
+    padding: 6px 0 12px 0;
+    border-bottom: 1px dashed #cbd5e1;
+    margin-bottom: 12px;
+}
+
+.zomato-rider-info-pill {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.zomato-otp-badge {
+    background: #1e40af;
+    color: #ffffff;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.prep-time-selector {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.prep-pill {
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.prep-pill.selected {
+    background: #cb202d;
+    color: #ffffff;
+    border-color: #cb202d;
+}
+
+.btn-actions-split {
+    display: flex;
+    gap: 8px;
+}
+
+.zomato-accept-btn {
+    flex: 2;
+    background: #15803d;
+    color: #ffffff;
+    border: none;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25);
+}
+
+.zomato-accept-btn:hover {
+    background: #166534;
+}
+
+.zomato-reject-trigger-btn {
+    flex: 1;
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    padding: 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.zomato-ready-btn {
+    width: 100%;
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    padding: 11px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.zomato-waiting-rider-note,
+.zomato-picked-up-note {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.zomato-reject-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+}
+
+.zomato-reject-dialog {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    max-width: 380px;
+    width: 90%;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+}
+
+.zomato-reject-dialog h3 {
+    margin: 0 0 6px 0;
+    font-size: 15px;
+    color: #991b1b;
+}
+
+.zomato-reject-dialog p {
+    margin: 0 0 12px 0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.zomato-reject-dialog select,
+.zomato-reject-dialog textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+    margin-bottom: 12px;
+    box-sizing: border-box;
+}
+
+.zomato-reject-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.zomato-btn-cancel {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    padding: 8px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.zomato-btn-confirm-reject {
+    background: #dc2626;
+    color: #ffffff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+
+/* Pure Veg Tag */
+.zomato-pure-veg-tag {
+    background: #dcfce7;
+    color: #15803d;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #bbf7d0;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Scan Text / QR Badge */
+.zomato-scan-text-badge {
+    background: #f1f5f9;
+    border: 1px dashed #cbd5e1;
+    color: #0f172a;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.zomato-scan-text-badge strong {
+    font-family: monospace;
+    background: #e2e8f0;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+/* 2. Missing Item Checklist Modal (Matching Image 4) */
+.zomato-checklist-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10001;
+    padding: 16px;
+}
+
+.zomato-checklist-card {
+    background: #ffffff;
+    color: #0f172a;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 20px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.zomato-checklist-header {
+    padding: 20px 24px 12px 24px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.zomato-checklist-header h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    color: #0f172a;
+}
+
+.zomato-checklist-header p {
+    margin: 4px 0 0 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.zomato-checklist-veg-banner {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #14532d;
+    margin: 16px 20px 8px 20px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.zomato-checklist-veg-banner .veg-icon {
+    font-size: 24px;
+}
+
+.zomato-checklist-veg-banner strong {
+    display: block;
+    font-size: 13px;
+    color: #14532d;
+}
+
+.zomato-checklist-veg-banner p {
+    margin: 2px 0 0 0;
+    font-size: 11px;
+    color: #166534;
+}
+
+.zomato-checklist-items-scroll {
+    padding: 12px 20px;
+    max-height: 280px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.zomato-checklist-item-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.zomato-checklist-item-row:hover {
+    background: #f1f5f9;
+}
+
+.zomato-checklist-item-row .item-details {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.zomato-checklist-item-row .item-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.zomato-checklist-item-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: #15803d;
+    cursor: pointer;
+}
+
+.zomato-checklist-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 24px 20px 24px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.zomato-skip-btn {
+    background: transparent;
+    border: none;
+    color: #2563eb;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.zomato-skip-btn.disabled {
+    color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+.zomato-submit-btn {
+    background: #cbd5e1;
+    color: #ffffff;
+    border: none;
+    padding: 12px 32px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: not-allowed;
+    transition: all 0.2s;
+}
+
+.zomato-submit-btn.ready {
+    background: #15803d;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
+}
+
+/* 3. Merchant Agreed Cancellation (MAC) Modal */
+.zomato-mac-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10002;
+    padding: 20px;
+}
+
+.zomato-mac-card {
+    background: #ffffff;
+    border-radius: 16px;
+    max-width: 440px;
+    width: 100%;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+}
+
+.zomato-mac-top {
+    background: #fef2f2;
+    border-bottom: 1px solid #fee2e2;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.zomato-mac-top h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #991b1b;
+}
+
+.zomato-mac-top .mac-warn-icon {
+    font-size: 24px;
+}
+
+.zomato-mac-body {
+    padding: 20px;
+    font-size: 13px;
+    color: #334155;
+    line-height: 1.5;
+}
+
+.zomato-mac-reason-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #ef4444;
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin: 12px 0;
+    font-size: 12.5px;
+}
+
+.zomato-mac-actions {
+    display: flex;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    gap: 10px;
+}
+
+.zomato-mac-reject-btn {
+    flex: 1;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.zomato-mac-accept-btn {
+    flex: 1;
+    background: #dc2626;
+    border: none;
+    color: #ffffff;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* Floating Support Chat Trigger Pill */
+.zomato-support-float-pill {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: #cb202d;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 10px 25px -5px rgba(203, 32, 45, 0.45);
+    cursor: pointer;
+    z-index: 9997;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zomato-support-float-pill:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 14px 28px -5px rgba(203, 32, 45, 0.55);
+}
+
+.zomato-chat-badge {
+    background: #ffffff;
+    color: #cb202d;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-weight: 800;
+}
+
+/* Customer Complaints Modal */
+.zomato-complaint-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10003;
+    padding: 20px;
+}
+
+.zomato-complaint-card {
+    background: #ffffff;
+    border-radius: 16px;
+    max-width: 480px;
+    width: 100%;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.4);
+    animation: zomatoSlideUp 0.3s ease-out;
+}
+
+.zomato-complaint-top {
+    background: #fff7ed;
+    border-bottom: 1px solid #ffedd5;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.zomato-complaint-top .complaint-icon {
+    font-size: 26px;
+}
+
+.zomato-complaint-top h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #9a3412;
+}
+
+.complaint-type-pill {
+    display: inline-block;
+    background: #fed7aa;
+    color: #7c2d12;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-top: 4px;
+    text-transform: uppercase;
+}
+
+.zomato-complaint-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.complaint-desc-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #334155;
+}
+
+.complaint-desc-box p {
+    margin: 4px 0 0 0;
+    color: #0f172a;
+}
+
+.complaint-items-list {
+    background: #fff;
+    border: 1px solid #f1f5f9;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+}
+
+.complaint-item-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+.complaint-item-row:last-child {
+    border-bottom: none;
+}
+
+.complaint-item-row .item-issue {
+    color: #dc2626;
+    font-weight: 600;
+    font-size: 11.5px;
+}
+
+.complaint-refund-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.complaint-refund-input-group label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #334155;
+}
+
+.complaint-refund-input-group input {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.complaint-refund-input-group small {
+    color: #64748b;
+    font-size: 11px;
+}
+
+.complaint-reject-reason-box {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.complaint-reject-reason-box label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #dc2626;
+}
+
+.complaint-reason-select {
+    border: 1.5px solid #fca5a5;
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    outline: none;
+}
+
+.complaint-reject-reason-box textarea {
+    border: 1.5px solid #fca5a5;
+    background: #fef2f2;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12.5px;
+    min-height: 65px;
+    resize: vertical;
+}
+
+.zomato-complaint-actions {
+    display: flex;
+    padding: 16px 20px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    gap: 12px;
+}
+
+.zomato-complaint-reject-btn {
+    flex: 1;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    padding: 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.zomato-complaint-reject-btn:hover {
+    background: #e2e8f0;
+}
+
+.zomato-complaint-accept-btn {
+    flex: 1.3;
+    background: #16a34a;
+    border: none;
+    color: #ffffff;
+    padding: 11px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.zomato-complaint-accept-btn:hover {
+    background: #15803d;
+}
+
+/* Chat Drawer / Modal */
+.zomato-chat-drawer-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.6);
+    z-index: 10005;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.zomato-chat-drawer {
+    width: 440px;
+    max-width: 90vw;
+    height: 100%;
+    background: #ffffff;
+    box-shadow: -10px 0 30px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    animation: zomatoSlideInRight 0.3s ease-out;
+}
+
+@keyframes zomatoSlideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+.zomato-chat-header {
+    background: #cb202d;
+    color: #ffffff;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.zomato-chat-header .chat-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.zomato-chat-header h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.zomato-chat-header .chat-close-btn {
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.zomato-chat-body {
+    flex: 1;
+    position: relative;
+    background: #f8fafc;
+}
+
+.zomato-chat-iframe {
+    width: 100%;
+    height: 100%;
+    border: none;
+}
+
+.zomato-chat-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 14px;
+    color: #64748b;
+}

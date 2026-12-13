@@ -1,0 +1,592 @@
+/* ── Tailoring ERP Master StyleSheet ────────────────────────────────────────── */
+:root {
+    --erp-bg-main: #f8fafc;
+    --erp-bg-sidebar: #0f172a;
+    --erp-bg-panel: #ffffff;
+    --erp-text-dark: #1e293b;
+    --erp-text-light: #64748b;
+    --erp-accent: #3b82f6;
+    --erp-accent-hover: #2563eb;
+    --erp-border: #e2e8f0;
+}
+
+.tj-erp-root {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    background: var(--erp-bg-main);
+    color: var(--erp-text-dark);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+}
+
+/* ── SIDEBAR ───────────────────────────────────────────────────────────── */
+.tj-erp-sidebar {
+    width: 250px;
+    background: var(--erp-bg-sidebar);
+    color: white;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    transition: all 0.3s;
+}
+
+.tj-erp-brand {
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.tj-erp-logo {
+    font-size: 2rem;
+}
+
+.tj-erp-brand-text h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 0.5px;
+}
+
+.tj-erp-brand-text p {
+    margin: 0;
+    font-size: 0.75rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.tj-erp-nav {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1rem;
+    gap: 0.5rem;
+}
+
+.tj-erp-nav-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    padding: 0.9rem 1rem;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+}
+
+.tj-erp-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: white;
+}
+
+.tj-erp-nav-btn.active {
+    background: var(--erp-accent);
+    color: white;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* ── MAIN CONTENT AREA ──────────────────────────────────────────────────────── */
+.tj-erp-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.tj-erp-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2.5rem;
+    background: var(--erp-bg-panel);
+    border-bottom: 1px solid var(--erp-border);
+    flex-shrink: 0;
+}
+
+.tj-topbar-title {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--erp-text-dark);
+}
+
+.tj-erp-scrollview {
+    padding: 2rem 2.5rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+/* ── DASHBOARD GRID ────────────────────────────────────────────────────────── */
+.tj-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+}
+
+.tj-dash-card {
+    background: var(--erp-bg-panel);
+    border: 1px solid var(--erp-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.tj-dash-card h3 {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--erp-text-light);
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.tj-dash-card h2 {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--erp-text-dark);
+}
+
+.tj-dash-card p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--erp-text-light);
+}
+
+.tj-dash--sales h2 {
+    color: #10b981;
+}
+
+.tj-dash--pending h2 {
+    color: #ef4444;
+}
+
+/* ── COMPREHENSIVE ORDER MODAL ────────────────────────────────────────────────── */
+.tj-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.7);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+    overflow-y: auto;
+}
+
+.tj-modal--erp {
+    background: var(--erp-bg-main);
+    width: 100%;
+    max-width: 900px;
+    margin: auto;
+    max-height: 90vh;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+}
+
+.tj-modal--sm {
+    background: var(--erp-bg-panel);
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.tj-modal-header {
+    background: white;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--erp-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.tj-modal-title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--erp-text-dark);
+}
+
+.tj-modal-sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.85rem;
+    color: var(--erp-text-light);
+}
+
+.tj-close-btn {
+    background: #f1f5f9;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-weight: bold;
+    cursor: pointer;
+    color: #64748b;
+}
+
+.tj-close-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.tj-erp-form-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 2rem;
+    display: flex;
+    flex-direction: column;
+    contain: content;
+}
+
+.tj-erp-section {
+    padding: 1.5rem 0;
+    border-bottom: 1px dashed var(--erp-border);
+}
+
+.tj-erp-section-title {
+    margin: 0 0 1.2rem;
+    font-size: 1rem;
+    color: var(--erp-text-dark);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* ── FORMS & MEASUREMENTS ────────────────────────────────────────────────────────── */
+.tj-form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.tj-form-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1.5rem;
+}
+
+.tj-measurements-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 1.2rem;
+}
+
+.tj-form-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.tj-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--erp-text-light);
+    text-transform: uppercase;
+}
+
+.tj-input {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--erp-border);
+    border-radius: 8px;
+    background: white;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.9rem;
+    color: var(--erp-text-dark);
+    outline: none;
+    transition: all 0.2s;
+}
+
+.tj-input:focus {
+    border-color: var(--erp-accent);
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.tj-modal-footer {
+    background: white;
+    padding: 1.2rem 2rem;
+    border-top: 1px solid var(--erp-border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    flex-shrink: 0;
+}
+
+/* ── LEGACY RE-MAP (Orders View) ────────────────────────────────────────────────── */
+.tj-orders-view {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.tj-filters {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    background: white;
+    padding: 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--erp-border);
+}
+
+.tj-search {
+    flex: 1;
+    min-width: 200px;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--erp-border);
+    border-radius: 8px;
+    outline: none;
+}
+
+.tj-status-tabs {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.tj-tab {
+    padding: 0.4rem 1rem;
+    border-radius: 20px;
+    border: 1px solid var(--erp-border);
+    background: white;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--erp-text-light);
+    cursor: pointer;
+}
+
+.tj-tab--active {
+    background: var(--erp-accent);
+    color: white;
+    border-color: var(--erp-accent);
+}
+
+.tj-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.tj-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: white;
+    border: 1px solid var(--erp-border);
+    border-radius: 12px;
+    padding: 1rem 1.5rem;
+    transition: transform 0.2s;
+}
+
+.tj-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+    border-color: #cbd5e1;
+}
+
+.tj-card-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 80px;
+}
+
+.tj-token {
+    font-weight: 800;
+    font-family: monospace;
+    color: var(--erp-accent);
+    background: rgba(59, 130, 246, 0.1);
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.85rem;
+}
+
+.tj-status-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    text-transform: uppercase;
+}
+
+.tj-card-center {
+    flex: 1;
+}
+
+.tj-customer-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--erp-text-dark);
+}
+
+.tj-customer-phone {
+    font-size: 0.85rem;
+    color: var(--erp-text-light);
+    margin-top: 0.2rem;
+}
+
+.tj-work-meta {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.tj-work-type {
+    background: var(--erp-bg-main);
+    border: 1px solid var(--erp-border);
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--erp-text-light);
+}
+
+.tj-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.8rem;
+}
+
+.tj-amounts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.tj-amount-total {
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--erp-text-dark);
+}
+
+.tj-amount-balance {
+    font-size: 0.8rem;
+    color: #ef4444;
+    font-weight: 700;
+}
+
+.tj-card-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.tj-btn {
+    padding: 0.6rem 1.2rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: 'Inter', sans-serif;
+}
+
+.tj-btn--primary {
+    background: var(--erp-accent);
+    color: white;
+}
+
+.tj-btn--primary:hover {
+    background: var(--erp-accent-hover);
+}
+
+.tj-btn--ghost {
+    background: white;
+    color: var(--erp-text-dark);
+    border: 1px solid var(--erp-border);
+}
+
+.tj-btn--ghost:hover {
+    background: var(--erp-bg-main);
+}
+
+.tj-status-select {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--erp-border);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    outline: none;
+}
+
+.tj-detail-btn {
+    background: white;
+    border: 1px solid var(--erp-border);
+    padding: 0.4rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tj-detail-btn:hover {
+    background: var(--erp-bg-main);
+}
+
+.tj-empty {
+    text-align: center;
+    padding: 4rem;
+    color: var(--erp-text-light);
+}
+
+.tj-empty-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 1rem;
+}
+
+/* ── TOAST NOTIFICATIONS ───────────────────────────────────────────────────────── */
+.tj-toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    color: white;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 10000;
+    animation: slideIn 0.3s ease-out;
+}
+
+.tj-toast--success {
+    background-color: #10b981;
+}
+
+.tj-toast--error {
+    background-color: #ef4444;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}

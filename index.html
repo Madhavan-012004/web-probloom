@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProBloom — POS Desktop</title>
+  <meta name="description" content="ProBloom POS — Desktop Billing Interface for Restaurant Staff" />
+  <link rel="icon" href="./logo.jpeg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+
+<body>
+  <div id="root">
+    <div
+      style="min-height: 100vh; width: 100vw; background: radial-gradient(ellipse at top, #1e1b4b 0%, #0f172a 60%, #020617 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: white; overflow: hidden; position: relative;">
+      <!-- Ambient Background Glow -->
+      <div
+        style="position: absolute; width: 350px; height: 350px; background: rgba(99, 102, 241, 0.15); filter: blur(90px); border-radius: 50%; pointer-events: none;">
+      </div>
+      <div
+        style="position: absolute; width: 280px; height: 280px; background: rgba(168, 85, 247, 0.12); filter: blur(80px); border-radius: 50%; pointer-events: none; transform: translate(60px, 40px);">
+      </div>
+
+      <!-- Glassmorphism Card -->
+      <div
+        style="position: relative; z-index: 10; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 28px; padding: 44px 52px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(99, 102, 241, 0.15); width: 320px; text-align: center;">
+
+        <!-- Logo with Dual Rotating Orbit Rings -->
+        <div
+          style="position: relative; width: 88px; height: 88px; margin-bottom: 24px; display: flex; align-items: center; justify-content: center;">
+          <div
+            style="position: absolute; inset: -8px; border: 2px dashed rgba(168, 85, 247, 0.4); border-radius: 50%; animation: probloom-orbit 12s linear infinite;">
+          </div>
+          <div
+            style="position: absolute; inset: -4px; border: 2px solid transparent; border-top-color: #38bdf8; border-bottom-color: #818cf8; border-radius: 50%; animation: probloom-spin 1.2s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;">
+          </div>
+          <div
+            style="width: 72px; height: 72px; border-radius: 22px; background: #ffffff; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 30px rgba(99, 102, 241, 0.5);">
+            <img src="./logo.png" style="width: 52px; height: 52px; object-fit: contain;" alt="ProBloom Logo" />
+          </div>
+        </div>
+
+        <!-- App Title -->
+        <h1
+          style="margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -0.5px; background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+          ProBloom POS</h1>
+        <p style="margin: 0 0 22px; font-size: 13px; color: #94a3b8; font-weight: 500; letter-spacing: 0.2px;">Cloud POS
+          Edition</p>
+
+        <!-- Animated Progress Bar -->
+        <div
+          style="width: 100%; height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; margin-bottom: 20px; position: relative;">
+          <div
+            style="position: absolute; top: 0; left: 0; bottom: 0; width: 60%; background: linear-gradient(90deg, #6366f1, #a855f7, #38bdf8); border-radius: 10px; animation: probloom-progress 1.6s ease-in-out infinite alternate;">
+          </div>
+        </div>
+
+        <!-- Status Badge Pill -->
+        <div
+          style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 6px 14px; font-size: 12px; color: #e2e8f0; font-weight: 500;">
+          <span
+            style="width: 7px; height: 7px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; animation: probloom-pulse 1.5s infinite;"></span>
+          <span>Connecting to Cloud Service…</span>
+        </div>
+
+      </div>
+
+      <style>
+        @keyframes probloom-spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        @keyframes probloom-orbit {
+          to {
+            transform: rotate(-360deg);
+          }
+        }
+
+        @keyframes probloom-progress {
+          0% {
+            left: -30%;
+            width: 40%;
+          }
+
+          50% {
+            width: 70%;
+          }
+
+          100% {
+            left: 90%;
+            width: 40%;
+          }
+        }
+
+        @keyframes probloom-pulse {
+
+          0%,
+          100% {
+            opacity: 1;
+            transform: scale(1);
+          }
+
+          50% {
+            opacity: 0.4;
+            transform: scale(0.85);
+          }
+        }
+      </style>
+    </div>
+  </div>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+
+</html>

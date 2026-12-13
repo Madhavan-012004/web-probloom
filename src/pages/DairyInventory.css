@@ -1,0 +1,125 @@
+/* DairyInventory.css — Dairy Inventory Workspace */
+
+.dairy-inv-container {
+    padding: 24px;
+    background: #f8fafc;
+    min-height: calc(100vh - 60px);
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #0f172a;
+}
+
+.dairy-inv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.dairy-inv-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.dairy-inv-tabs {
+    display: flex;
+    gap: 10px;
+    background: #e2e8f0;
+    padding: 4px;
+    border-radius: 10px;
+    width: fit-content;
+    margin-bottom: 20px;
+}
+
+.dairy-inv-tab {
+    padding: 8px 18px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 700;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.dairy-inv-tab.active {
+    background: #0f172a;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+}
+
+.dairy-inv-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.dairy-inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.dairy-inv-table th {
+    background: #f1f5f9;
+    padding: 12px 16px;
+    font-weight: 700;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.dairy-inv-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+}
+
+.dairy-inv-table tr:hover td {
+    background: #f8fafc;
+}
+
+.dairy-status-pill {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+}
+
+.dairy-status-pill.active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.dairy-status-pill.maintenance {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.dairy-status-pill.low {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.dairy-add-btn {
+    background: #0d9488;
+    color: #ffffff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.dairy-add-btn:hover {
+    background: #0f766e;
+}

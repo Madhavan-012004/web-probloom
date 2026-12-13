@@ -1,0 +1,108 @@
+/* Production.css — Live Dairy Production Management Workspace */
+
+.prod-container {
+    padding: 24px;
+    background: #f8fafc;
+    min-height: calc(100vh - 60px);
+    font-family: 'Inter', system-ui, sans-serif;
+    color: #0f172a;
+}
+
+.prod-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.prod-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.prod-new-btn {
+    background: #0f172a;
+    color: #ffffff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.prod-card {
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.prod-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.prod-table th {
+    background: #f1f5f9;
+    padding: 12px 16px;
+    font-weight: 700;
+    color: #475569;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.prod-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #1e293b;
+}
+
+.prod-badge {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-block;
+}
+
+.prod-badge.DRAFT {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.prod-badge.IN_PROGRESS {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.prod-badge.COMPLETED {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.prod-badge.CANCELLED {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.prod-action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: none;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #0d9488;
+    color: #ffffff;
+}
+
+.prod-action-btn:hover {
+    background: #0f766e;
+}

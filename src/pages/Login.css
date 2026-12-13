@@ -1,0 +1,554 @@
+/* Premium Enterprise UI Design - Ultra Compact with Theme Support */
+:root {
+    --login-bg: #000000;
+    --card-bg: #09090b;
+    --card-border: rgba(255, 255, 255, 0.08);
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --text-muted: #52525b;
+    --input-bg: #09090b;
+    --input-border: rgba(255, 255, 255, 0.1);
+    --tab-bg: rgba(255, 255, 255, 0.03);
+    --tab-active-bg: #18181b;
+    --panel-bg: #050505;
+    --panel-divider: rgba(255, 255, 255, 0.1);
+    --upload-bg: rgba(255, 255, 255, 0.02);
+    --upload-dash: rgba(255, 255, 255, 0.2);
+    --btn-secondary-bg: #fafafa;
+    --btn-secondary-text: #09090b;
+}
+
+[data-theme='light'] {
+    --login-bg: #f8fafc;
+    --card-bg: #ffffff;
+    --card-border: rgba(0, 0, 0, 0.08);
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #94a3b8;
+    --input-bg: #ffffff;
+    --input-border: rgba(0, 0, 0, 0.1);
+    --tab-bg: rgba(0, 0, 0, 0.03);
+    --tab-active-bg: #f1f5f9;
+    --panel-bg: #fdfdfd;
+    --panel-divider: rgba(0, 0, 0, 0.06);
+    --upload-bg: rgba(0, 0, 0, 0.01);
+    --upload-dash: rgba(0, 0, 0, 0.15);
+    --btn-secondary-bg: #0f172a;
+    --btn-secondary-text: #ffffff;
+}
+
+.login-page {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    padding: 10px;
+    background: var(--login-bg);
+    position: relative;
+    overflow: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    transition: background 0.3s ease;
+}
+
+.login-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+        radial-gradient(circle at 50% -20%, var(--accent-light), transparent 50%),
+        radial-gradient(circle at 50% 120%, var(--accent-bg), transparent 50%);
+    z-index: 0;
+}
+
+/* Theme Toggle Button - Compact & Centered */
+.theme-toggle-btn {
+    background: var(--tab-bg);
+    border: 1px solid var(--card-border);
+    color: var(--text-secondary);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin: 16px auto 0 auto;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.theme-toggle-btn:hover {
+    background: var(--tab-active-bg);
+    transform: scale(1.05);
+}
+
+.login-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 24px;
+    width: 380px;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.2);
+    position: relative;
+    z-index: 1;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    max-height: 95vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.login-card.offline-wide {
+    width: 860px;
+}
+
+/* Header Section with Toggle */
+.login-header-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--card-border);
+    flex-shrink: 0;
+}
+
+.login-logo-mini {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.login-logo-img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+    border-radius: 4px;
+}
+
+.login-title-mini {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+    letter-spacing: -0.02em;
+}
+
+/* Premium Segmented Toggle */
+.premium-mode-toggle {
+    display: flex;
+    background: var(--tab-bg);
+    padding: 2px;
+    border-radius: 20px;
+    border: 1px solid var(--card-border);
+    position: relative;
+    width: 160px;
+    height: 32px;
+}
+
+.mode-segment {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    z-index: 2;
+    transition: color 0.3s;
+}
+
+.mode-segment.active {
+    color: var(--text-primary);
+}
+
+.mode-slider {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    width: calc(50% - 2px);
+    background: var(--tab-active-bg);
+    border-radius: 18px;
+    border: 1px solid var(--card-border);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1;
+}
+
+.mode-slider.online { transform: translateX(0); }
+.mode-slider.offline { transform: translateX(100%); }
+
+.theme-toggle-compact {
+    background: var(--tab-bg);
+    border: 1px solid var(--card-border);
+    color: var(--text-secondary);
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.theme-toggle-compact:hover {
+    background: var(--tab-active-bg);
+    color: var(--text-primary);
+}
+
+/* Forms & Inputs */
+.login-form, .offline-reg-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.login-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.login-field label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.login-field input {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--text-primary);
+    font-size: 13px;
+    transition: all 0.2s;
+    width: 100%;
+}
+
+.login-field input::placeholder {
+    color: var(--text-muted);
+}
+
+.login-field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+    outline: none;
+}
+
+/* Password Toggle */
+.password-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.password-input-wrapper input {
+    padding-right: 40px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 8px;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    color: var(--text-primary);
+}
+
+/* Primary Button */
+.login-btn {
+    background: var(--accent);
+    color: var(--accent-text);
+    border: none;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.login-btn:hover:not(:disabled) {
+    background: var(--accent-dark);
+}
+
+.login-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Offline Split View */
+.offline-split-view {
+    display: flex;
+    align-items: stretch;
+    background: var(--panel-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    overflow: hidden;
+    flex: 1;
+}
+
+/* Left Side: Request Form */
+.offline-request-view {
+    flex: 1.1;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* Divider */
+.offline-connector {
+    width: 1px;
+    background: linear-gradient(to bottom, transparent, var(--panel-divider), transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.offline-connector svg {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 50%;
+    padding: 2px;
+    color: var(--accent);
+    position: absolute;
+    width: 20px;
+    height: 20px;
+}
+
+/* Right Side: Online Info / Offline Upload */
+.offline-upload-view {
+    flex: 0.9;
+    padding: 30px;
+    background: var(--accent-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.online-info-panel {
+    background: radial-gradient(circle at 100% 0%, var(--accent-light), transparent 70%);
+}
+
+.cloud-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--tab-active-bg);
+    border: 1px solid var(--card-border);
+    padding: 6px 12px;
+    border-radius: 100px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 16px;
+    align-self: flex-start;
+}
+
+.online-features-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.feature-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.feature-icon {
+    font-size: 16px;
+}
+
+.feature-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.login-view-title {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.connector-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    position: absolute;
+}
+
+.connector-status-dot.online {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+}
+
+/* Step Badges */
+.step-badge {
+    color: var(--accent);
+    font-size: 10px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.offline-split-view h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0 0 4px 0;
+    color: var(--text-primary);
+}
+
+.offline-prompt {
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+}
+
+/* Upload Area Styling */
+.offline-upload-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--upload-dash);
+    border-radius: 8px;
+    background: var(--upload-bg);
+    padding: 20px 16px;
+    transition: all 0.2s;
+    position: relative;
+    min-height: 120px;
+}
+
+.offline-upload-zone:hover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+}
+
+.offline-upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 10;
+}
+
+.upload-icon {
+    color: var(--accent);
+    margin-bottom: 8px;
+    opacity: 0.8;
+}
+.upload-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.offline-upload-label {
+    background: var(--btn-secondary-bg);
+    color: var(--btn-secondary-text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 11px;
+    margin-bottom: 4px;
+    position: relative;
+    z-index: 5;
+}
+
+.upload-hint {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+/* Footer & Hints */
+.login-hint {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 10px;
+    margin-top: 16px;
+    font-weight: 400;
+    flex-shrink: 0;
+}
+
+.offline-help-footer {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.text-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 11px;
+    cursor: pointer;
+    position: relative;
+    z-index: 5;
+}
+.text-btn:hover {
+    text-decoration: underline;
+}
+
+/* Loading animations */
+.offline-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 40px 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+}
+
+.shimmer-loader {
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--input-border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .login-card.offline-wide {
+        width: 100%;
+        max-width: 400px;
+    }
+    .offline-split-view {
+        flex-direction: column;
+    }
+    .offline-connector {
+        width: 100%;
+        height: 1px;
+        background: linear-gradient(to right, transparent, var(--panel-divider), transparent);
+    }
+}

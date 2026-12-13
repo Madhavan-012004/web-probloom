@@ -1,0 +1,433 @@
+/* ===================================================
+   Menu.css - Image upload & thumbnail styles
+   =================================================== */
+
+/* ── List row with thumbnail ── */
+.menu-item-row {
+  gap: 12px;
+}
+
+.menu-thumb-wrap {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.menu-thumb-placeholder {
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* ── Modal Professional Refactor ── */
+.menu-modal-content {
+  width: 100% !important;
+  max-width: 650px !important;
+  height: auto !important;
+  max-height: 90vh !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-modal-content .modal-header {
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 15px;
+}
+
+.menu-image-upload-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.menu-image-dropzone {
+  width: 120px !important;
+  height: 120px !important;
+  border-radius: 12px;
+  border: 2px dashed var(--border, rgba(0,0,0,0.1));
+  background: var(--bg-primary, #ffffff);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  transition: all 0.2s;
+}
+
+.menu-image-dropzone:hover {
+  border-color: var(--accent, #667eea);
+}
+
+.menu-image-preview {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.menu-modal-content input, .menu-modal-content textarea, .menu-modal-content select {
+  background: var(--bg-primary, #ffffff) !important;
+  color: var(--text-primary, #111827) !important;
+  border: 1px solid var(--border) !important;
+  padding: 8px 12px !important;
+  font-size: 13px !important;
+  border-radius: 6px !important;
+}
+
+.menu-modal-content label {
+  font-size: 11px !important;
+  font-weight: 600;
+  color: var(--text-secondary, #6b7280) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.menu-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted, rgba(255, 255, 255, 0.4));
+  text-align: center;
+}
+
+.menu-image-placeholder p {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--text-secondary, rgba(255, 255, 255, 0.6));
+}
+
+.menu-image-hint {
+  font-size: 0.75rem;
+  color: var(--text-muted, rgba(255, 255, 255, 0.3));
+}
+
+.menu-image-remove-btn {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #f87171;
+  border-radius: 8px;
+  padding: 5px 14px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.menu-image-remove-btn:hover {
+  background: rgba(239, 68, 68, 0.22);
+}
+
+/* ── Modal fields layout ── */
+.menu-modal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ── Menu Header Actions ── */
+.menu-header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.menu-secondary-btn,
+.menu-danger-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.menu-secondary-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.menu-danger-btn {
+  background: rgba(239, 68, 68, 0.05);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.menu-danger-btn:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+}
+
+.menu-primary-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm, 8px);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: none;
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px var(--accent-glow);
+  white-space: nowrap;
+}
+
+.menu-primary-btn:hover {
+  filter: brightness(1.1);
+}
+
+/* ── Poultry Daily Market Rates Bar ── */
+.daily-rates-bar {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 16px 24px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+}
+.rates-bar-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-right: 1px solid var(--border);
+  padding-right: 20px;
+}
+.rates-inputs-grid {
+  display: flex;
+  gap: 12px;
+  flex: 1;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.rate-input-card {
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 8px 12px;
+  border-radius: 8px;
+  min-width: 140px;
+}
+.rate-input-card label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.rate-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.rate-input-wrapper input {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: bold;
+  width: 100%;
+  outline: none;
+  padding: 0;
+}
+
+/* ── Poultry Math Breakdown UI ── */
+.poultry-item-pricing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pricing-math {
+  display: flex;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: monospace;
+}
+.pricing-math span:first-child {
+  color: var(--accent);
+  font-weight: bold;
+}
+.verify-retail {
+  font-size: 18px !important;
+  color: var(--text-primary) !important;
+}
+
+@media (max-width: 768px) {
+  .menu-header-actions {
+    gap: 8px;
+    width: 100%;
+  }
+
+  .btn-text {
+    display: none;
+  }
+
+  .menu-secondary-btn,
+  .menu-danger-btn,
+  .menu-primary-btn {
+    padding: 8px 12px;
+  }
+}
+
+.veg-indicator.egg {
+  border-color: #ca8a04;
+}
+.veg-indicator.egg::after {
+  background: #eab308;
+  border-radius: 50%;
+}
+.zomato-item-params-section {
+  margin-top: 18px;
+  background: rgba(203, 32, 45, 0.03);
+  border: 1.5px dashed rgba(203, 32, 45, 0.35);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.zomato-params-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid rgba(203, 32, 45, 0.15);
+  padding-bottom: 10px;
+  color: #cb202d;
+  font-size: 13.5px;
+}
+
+.zomato-badge-pill {
+  background: #cb202d;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.zomato-params-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.dietary-selector-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.diet-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.diet-btn.veg.selected {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+
+.diet-btn.nonveg.selected {
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.12);
+  color: #b91c1c;
+}
+
+.diet-btn.egg.selected {
+  border-color: #eab308;
+  background: rgba(234, 179, 8, 0.15);
+  color: #a16207;
+}
+
+.zomato-tags-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0, 0, 0, 0.08);
+}
+
+.zomato-tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-chip-btn {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tag-chip-btn:hover {
+  border-color: #cb202d;
+  color: #cb202d;
+}
+
+.tag-chip-btn.active {
+  background: #cb202d;
+  border-color: #cb202d;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(203, 32, 45, 0.25);
+}
