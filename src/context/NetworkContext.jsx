@@ -4,7 +4,8 @@ const NetworkContext = createContext(null)
 
 const isElectron = window.location.protocol === 'file:';
 const isAndroid = /android/i.test(navigator.userAgent);
-const BACKEND_CANDIDATES = [
+// In development only the Vite proxy is checked, so the live server is never contacted
+const BACKEND_CANDIDATES = import.meta.env.DEV ? ['/api'] : [
     'http://localhost:8080/api',
     'http://127.0.0.1:8080/api',
     'http://144.217.89.193:8080/api'

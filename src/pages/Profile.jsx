@@ -1,3 +1,4 @@
+import { UPI_ID_PATTERN, UPI_MOBILE_PATTERN } from '../utils/upiQr.js'
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
@@ -102,8 +103,6 @@ export default function ProfilePage() {
     // Change Password States
     const [changePasswordData, setChangePasswordData] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
     const [passwordLoading, setPasswordLoading] = useState(false);
-    const [showUserPassword, setShowUserPassword] = useState(false);
-    const [copiedPassword, setCopiedPassword] = useState(false);
 
     // Form States
     const [formData, setFormData] = useState({
@@ -114,6 +113,8 @@ export default function ProfilePage() {
         address: user?.address || '',
         currency: user?.currency || 'INR',
         gstNumber: user?.gstNumber || '',
+        upiId: user?.upiId || '',
+        upiMobile: user?.upiMobile || '',
         taxRate: user?.taxRate !== undefined && user?.taxRate !== null ? user.taxRate : (user?.gstPercentage !== undefined && user?.gstPercentage !== null ? user.gstPercentage : 0),
         gstPercentage: user?.gstPercentage !== undefined && user?.gstPercentage !== null ? user.gstPercentage : (user?.taxRate !== undefined && user?.taxRate !== null ? user.taxRate : 0),
         bankName: user?.bankName || '',
@@ -152,6 +153,7 @@ export default function ProfilePage() {
         billShowGstNumber: user?.billShowGstNumber ?? true,
         billShowContact: user?.billShowContact ?? true,
         billShowThankYou: user?.billShowThankYou ?? true,
+        billShowUpiQr: user?.billShowUpiQr ?? true,
         billShowCreditInfo: user?.billShowCreditInfo ?? true,
 
         // Printer Darkness
@@ -294,6 +296,8 @@ export default function ProfilePage() {
                 address: user.address || '',
                 currency: user.currency || 'INR',
                 gstNumber: user.gstNumber || '',
+                upiId: user.upiId || '',
+                upiMobile: user.upiMobile || '',
                 mobile: user.mobile || '',
                 email: user.email || '',
                 defaultPrintWithGst: localGst !== null ? localGst === 'true' : (user.defaultPrintWithGst !== false),
@@ -351,6 +355,7 @@ export default function ProfilePage() {
                 billShowGstNumber: localPrinterSettings.billShowGstNumber ?? localDeviceConfig.billShowGstNumber ?? user.billShowGstNumber ?? true,
                 billShowContact: localPrinterSettings.billShowContact ?? localDeviceConfig.billShowContact ?? user.billShowContact ?? true,
                 billShowThankYou: localPrinterSettings.billShowThankYou ?? localDeviceConfig.billShowThankYou ?? user.billShowThankYou ?? true,
+                billShowUpiQr: localPrinterSettings.billShowUpiQr ?? localDeviceConfig.billShowUpiQr ?? user.billShowUpiQr ?? true,
                 printerDarkness: localPrinterSettings.printerDarkness ?? localDeviceConfig.printerDarkness ?? user.printerDarkness ?? 50,
 
                 quickMode: localDeviceConfig.quickMode ?? user.quickMode ?? false,
@@ -439,6 +444,18 @@ export default function ProfilePage() {
     };
 
     const handleSaveProfile = async () => {
+        const upiId = String(formData.upiId || '').trim();
+        const upiMobile = String(formData.upiMobile || '').replace(/[\s-]/g, '');
+        if (user?.role === 'owner' && upiId && !UPI_ID_PATTERN.test(upiId)) {
+            showToast('error', 'Enter a valid UPI ID, for example shopname@okaxis');
+            return;
+        }
+        if (user?.role === 'owner' && upiMobile && !UPI_MOBILE_PATTERN.test(upiMobile)) {
+            showToast('error', 'Enter a valid 10-digit mobile number for UPI');
+            return;
+        }
+        formData.upiId = upiId;
+        formData.upiMobile = upiMobile;
         setLoading(true);
         try {
             // Save device specific overrides locally first
@@ -469,6 +486,7 @@ export default function ProfilePage() {
                 billShowGstNumber: formData.billShowGstNumber,
                 billShowContact: formData.billShowContact,
                 billShowThankYou: formData.billShowThankYou,
+                billShowUpiQr: formData.billShowUpiQr,
                 printerDarkness: formData.printerDarkness,
                 // Preserve printer connection configuration
                 printerConnectionType: formData.printerConnectionType || existingPrinterSettings.printerConnectionType || user?.printerConnectionType || 'network',
@@ -1385,6 +1403,14 @@ export default function ProfilePage() {
                                             <input name="gstNumber" className="form-input" value={formData.gstNumber || ''} onChange={handleInputChange} placeholder="e.g. 22AAAAA0000A1Z5" style={{ width: '100%', background: '#e2e8f0', border: 'none', padding: '14px 16px', borderRadius: '10px' }} />
                                         </div>
                                         <div className="form-field">
+                                            <label style={{ fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '6px', display: 'block' }}>UPI ID (printed as payment QR on bills)</label>
+                                            <input name="upiId" className="form-input" value={formData.upiId || ''} onChange={handleInputChange} disabled={user?.role !== 'owner'} placeholder="e.g. shopname@okaxis" autoComplete="off" spellCheck={false} style={{ width: '100%', background: '#e2e8f0', border: 'none', padding: '14px 16px', borderRadius: '10px' }} />
+                                        </div>
+                                        <div className="form-field">
+                                            <label style={{ fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '6px', display: 'block' }}>UPI Mobile Number</label>
+                                            <input name="upiMobile" className="form-input" value={formData.upiMobile || ''} onChange={handleInputChange} disabled={user?.role !== 'owner'} placeholder="e.g. 9876543210" inputMode="tel" style={{ width: '100%', background: '#e2e8f0', border: 'none', padding: '14px 16px', borderRadius: '10px' }} />
+                                        </div>
+                                        <div className="form-field">
                                             <label style={{ fontSize: '13px', fontWeight: '600', color: '#475569', marginBottom: '6px', display: 'block' }}>GST Percentage (%)</label>
                                             <input
                                                 name="gstPercentage"
@@ -1601,7 +1627,7 @@ export default function ProfilePage() {
                                             🔑 Active Account Credentials
                                         </h3>
                                         <p style={{ margin: '0 0 20px', fontSize: '13px', color: 'var(--text-muted, #94a3b8)', lineHeight: '1.5' }}>
-                                            Below are your current account credentials. If you ever forget your password, your SaaS Owner / System Admin can view or reset it for you from the Master Backoffice.
+                                            Your sign-in email is shown below. If you ever forget your password, your SaaS Owner / System Admin can view or reset it for you from the Master Backoffice.
                                         </p>
 
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '15px' }}>
@@ -1610,37 +1636,6 @@ export default function ProfilePage() {
                                                 <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-primary, #f8fafc)' }}>{user?.email || 'N/A'}</span>
                                             </div>
 
-                                            <div style={{ background: 'var(--bg-primary, #0f172a)', padding: '14px 16px', borderRadius: '12px', border: '1px solid var(--border-color, #334155)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                                                <div>
-                                                    <span style={{ display: 'block', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-muted, #94a3b8)', marginBottom: '4px', fontWeight: '600' }}>Account Password</span>
-                                                    <span style={{ fontSize: '14px', fontWeight: '700', fontFamily: showUserPassword ? 'inherit' : 'monospace', color: showUserPassword ? 'var(--accent, #3b82f6)' : 'var(--text-primary, #f8fafc)' }}>
-                                                        {showUserPassword ? (user?.tempPassword || '••••••••') : '••••••••'}
-                                                    </span>
-                                                </div>
-                                                <div style={{ display: 'flex', gap: '6px' }}>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setShowUserPassword(!showUserPassword)}
-                                                        style={{ padding: '6px 12px', background: 'rgba(255,255,255,0.08)', border: '1px solid var(--border-color, #475569)', borderRadius: '8px', color: '#fff', fontSize: '12px', cursor: 'pointer', fontWeight: '600' }}
-                                                    >
-                                                        {showUserPassword ? '🙈 Hide' : '👁️ Show'}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            const pwd = user?.tempPassword || '';
-                                                            if (pwd) {
-                                                                navigator.clipboard.writeText(pwd);
-                                                                setCopiedPassword(true);
-                                                                setTimeout(() => setCopiedPassword(false), 2500);
-                                                            }
-                                                        }}
-                                                        style={{ padding: '6px 12px', background: copiedPassword ? '#10b981' : 'rgba(255,255,255,0.08)', border: '1px solid var(--border-color, #475569)', borderRadius: '8px', color: '#fff', fontSize: '12px', cursor: 'pointer', fontWeight: '600', transition: 'all 0.2s' }}
-                                                    >
-                                                        {copiedPassword ? '✓ Copied' : '📋 Copy'}
-                                                    </button>
-                                                </div>
-                                            </div>
                                         </div>
                                     </div>
 
@@ -2058,6 +2053,7 @@ export default function ProfilePage() {
                                                         { key: 'billShowGstNumber', label: '🏛️ GST Number', desc: 'GST no. in shop header' },
                                                         { key: 'billShowContact', label: '📞 Contact Number', desc: 'Shop phone in header' },
                                                         { key: 'billShowThankYou', label: '🙏 Thank You Footer', desc: 'Thank you message at bottom' },
+                                                        { key: 'billShowUpiQr', label: '📲 Print UPI Scanner', desc: 'Scan & pay QR with bill amount' },
                                                     ].map(({ key, label, desc }) => (
                                                         <div key={key} style={{ background: 'var(--bg-card)', border: `1px solid ${formData[key] ? 'rgba(198,245,61,0.4)' : 'var(--border)'}`, borderRadius: '10px', padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', transition: 'all 0.2s' }}>
                                                             <div>
@@ -2071,6 +2067,23 @@ export default function ProfilePage() {
                                                         </div>
                                                     ))}
                                                 </div>
+                                                {formData.billShowUpiQr && (
+                                                    <div style={{ marginTop: '12px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '10px', padding: '12px' }}>
+                                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                                                            <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>UPI ID
+                                                                <input name="upiId" className="form-input" value={formData.upiId || ''} onChange={handleInputChange} disabled={user?.role !== 'owner'} placeholder="e.g. shopname@okaxis" autoComplete="off" spellCheck={false} style={{ width: '100%', marginTop: '4px' }} />
+                                                            </label>
+                                                            <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-primary)' }}>UPI Mobile Number
+                                                                <input name="upiMobile" className="form-input" value={formData.upiMobile || ''} onChange={handleInputChange} disabled={user?.role !== 'owner'} placeholder="e.g. 9876543210" inputMode="tel" style={{ width: '100%', marginTop: '4px' }} />
+                                                            </label>
+                                                        </div>
+                                                        <p style={{ margin: '8px 0 0', fontSize: '11px', fontWeight: 600, color: UPI_ID_PATTERN.test(String(formData.upiId || '').trim()) ? 'var(--text-muted)' : '#dc2626' }}>
+                                                            {UPI_ID_PATTERN.test(String(formData.upiId || '').trim())
+                                                                ? 'Press "Save All Changes" to use this on printed bills.'
+                                                                : 'The QR code will not print until a valid UPI ID is entered and saved.'}
+                                                        </p>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* ─── Printer Darkness ─── */}

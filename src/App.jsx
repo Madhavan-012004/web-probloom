@@ -42,6 +42,13 @@ import ProBloomProvisionClient from './pages/ProBloomProvisionClient.jsx'
 import WaitlistRegistration from './pages/WaitlistRegistration.jsx'
 import WaitlistMonitor from './pages/WaitlistMonitor.jsx'
 import LicenseManagement from './pages/LicenseManagement.jsx'
+import SalesBackoffice from './pages/SalesBackoffice.jsx'
+import SalesTeam from './pages/SalesTeam.jsx'
+import ConsoleLayout from './console/ConsoleLayout.jsx'
+import DashboardPage from './console/DashboardPage.jsx'
+import LicencesPage from './console/LicencesPage.jsx'
+import FinancePage from './console/FinancePage.jsx'
+import ActivityPage from './console/ActivityPage.jsx'
 import MaintenanceNoticeBanner from './components/MaintenanceNoticeBanner.jsx'
 import MaintenanceBanners from './pages/MaintenanceBanners.jsx'
 import MaintenancePage from './pages/MaintenancePage.jsx'
@@ -111,6 +118,7 @@ function ProtectedRoute({ children, section }) {
 
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (user?.isProBloomAdmin) return <Navigate to="/probloom-hq" replace />
+  if (user?.role === 'sales_person') return <Navigate to="/sales-hq" replace />
   // Stakeholders go to analytics as their home
   if (user?.role === 'stakeholder' && section && !['analytics', 'attendance', 'inventory', 'employees', 'orders', 'menu'].includes(section)) {
     return <Navigate to="/analytics" replace />
@@ -161,6 +169,18 @@ function ProBloomAdminRoute({ children }) {
 
   if (!isAuthenticated) return <Navigate to="/login" replace />
   if (!user?.isProBloomAdmin) return <Navigate to="/pos" replace />
+  return children
+}
+
+// Guard: only sales logins can access /sales-hq
+function SalesRoute({ children }) {
+  const { isMaintenance } = useMaintenance()
+  const { isAuthenticated, user } = useAuth()
+
+  if (isMaintenance) return null
+
+  if (!isAuthenticated) return <Navigate to="/login" replace />
+  if (user?.role !== 'sales_person') return <Navigate to="/pos" replace />
   return children
 }
 
@@ -242,7 +262,7 @@ function LicenseWarningBanner() {
     location.pathname.startsWith('/waitlist-monitor/');
 
   useEffect(() => {
-    if (!isAuthenticated || isPublicPage || user?.isProBloomAdmin) return;
+    if (!isAuthenticated || isPublicPage || user?.isProBloomAdmin || user?.role === 'sales_person') return;
     // Do not run license checks while the system is under maintenance
     if (localStorage.getItem('km_maintenance_active') === 'true') return;
     let cancelled = false;
@@ -420,30 +440,23 @@ export default function App() {
                               } />
 
                               {/* ── ProBloom HQ — Secret Master Admin Dashboard ── */}
-                              <Route
-                                path="/probloom-hq"
-                                element={
-                                  <ProBloomAdminRoute>
-                                    <MasterBackoffice />
-                                  </ProBloomAdminRoute>
-                                }
-                              />
-                              <Route
-                                path="/probloom-hq/provision"
-                                element={
-                                  <ProBloomAdminRoute>
-                                    <ProBloomProvisionClient />
-                                  </ProBloomAdminRoute>
-                                }
-                              />
-                              <Route
-                                path="/probloom-hq/maintenance"
-                                element={
-                                  <ProBloomAdminRoute>
-                                    <MaintenanceBanners />
-                                  </ProBloomAdminRoute>
-                                }
-                              />
+                              <Route path="/probloom-hq" element={<ProBloomAdminRoute><ConsoleLayout scope="hq" /></ProBloomAdminRoute>}>
+                                <Route index element={<DashboardPage scope="hq" />} />
+                                <Route path="accounts" element={<MasterBackoffice />} />
+                                <Route path="provision" element={<ProBloomProvisionClient />} />
+                                <Route path="licences" element={<LicencesPage scope="hq" />} />
+                                <Route path="sales" element={<SalesTeam />} />
+                                <Route path="finance" element={<FinancePage scope="hq" />} />
+                                <Route path="activity" element={<ActivityPage scope="hq" />} />
+                                <Route path="maintenance" element={<MaintenanceBanners />} />
+                              </Route>
+                              <Route path="/sales-hq" element={<SalesRoute><ConsoleLayout scope="sales" /></SalesRoute>}>
+                                <Route index element={<DashboardPage scope="sales" />} />
+                                <Route path="accounts" element={<SalesBackoffice />} />
+                                <Route path="licences" element={<LicencesPage scope="sales" />} />
+                                <Route path="finance" element={<FinancePage scope="sales" />} />
+                                <Route path="activity" element={<ActivityPage scope="sales" />} />
+                              </Route>
 
                               {/* ── ProBloom App (for restaurant clients) ── */}
                               <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>

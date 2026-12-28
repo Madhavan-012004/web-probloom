@@ -5,13 +5,7 @@ import { usePOSMode } from '../context/POSModeContext.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
 import { useNavigate } from 'react-router-dom'
 import DeviceLimitModal from '../components/DeviceLimitModal.jsx'
-import {
-    getTenantDeviceLimit,
-    getActiveDeviceSessions,
-    isCurrentDeviceRegistered,
-    registerCurrentDeviceSession,
-    logoutDeviceSession
-} from '../utils/deviceHelper.js'
+import { getDeviceInfo } from '../utils/deviceHelper.js'
 import './Login.css'
 
 import logo from '../assets/LOGO.jpeg'
@@ -34,7 +28,6 @@ export default function LoginPage() {
     const [licenseError, setLicenseError] = useState('')
 
     // Device limit management states
-    const [pendingAuth, setPendingAuth] = useState(null)
     const [showDeviceModal, setShowDeviceModal] = useState(false)
     const [activeDevices, setActiveDevices] = useState([])
     const [maxDevicesLimit, setMaxDevicesLimit] = useState(3)
@@ -109,19 +102,51 @@ export default function LoginPage() {
         setStoreMode(user.preferredPosMode || 'restaurant')
         if (user.isProBloomAdmin) {
             navigate('/probloom-hq')
+        } else if (user.role === 'sales_person') {
+            navigate('/sales-hq')
         } else {
             navigate('/pos')
         }
     }
 
-    const handleSelectLogoutDevice = (deviceIdToLogout) => {
-        if (!pendingAuth) return
-        const identifier = pendingAuth.user.email || pendingAuth.user.id || pendingAuth.user._id
-        logoutDeviceSession(identifier, deviceIdToLogout)
-        registerCurrentDeviceSession(identifier)
+    const signInWithEmail = async (logoutDeviceId) => {
+        const res = await api.post('/auth/login', {
+            email: loginId.trim(),
+            password,
+            latitude: coords?.latitude,
+            longitude: coords?.longitude,
+            ...getDeviceInfo(),
+            logoutDeviceId
+        })
+        const { token, user } = res.data.data
+        finalizeLogin(user, token)
+    }
+
+    // Shows the device picker when the account is already on as many devices as it allows
+    const showLoginError = (err) => {
+        const body = err.response?.data
+        if (body?.code === 'DEVICE_LIMIT') {
+            setActiveDevices(body.devices || [])
+            setMaxDevicesLimit(body.maxDevices)
+            setShowDeviceModal(true)
+        } else if (!err.response) {
+            setError('Cannot connect to ProBloom API server. Please check your internet connection or server status.')
+        } else {
+            setError(body?.message || 'Invalid credentials. Please try again.')
+        }
+    }
+
+    const handleSelectLogoutDevice = async (deviceIdToLogout) => {
         setShowDeviceModal(false)
-        finalizeLogin(pendingAuth.user, pendingAuth.token)
-        setPendingAuth(null)
+        setError('')
+        setLoading(true)
+        try {
+            await signInWithEmail(deviceIdToLogout)
+        } catch (err) {
+            showLoginError(err)
+        } finally {
+            setLoading(false)
+        }
     }
 
     const handleLogin = async (e) => {
@@ -133,30 +158,7 @@ export default function LoginPage() {
             const isEmail = loginId.includes('@')
 
             if (isEmail) {
-                const res = await api.post('/auth/login', {
-                    email: loginId.trim(),
-                    password,
-                    latitude: coords?.latitude,
-                    longitude: coords?.longitude
-                })
-                const { token, user } = res.data.data
-
-                // Device limit check
-                const identifier = user.email || user.id || user._id
-                const maxDevs = getTenantDeviceLimit(user)
-                const currentSessions = getActiveDeviceSessions(identifier)
-                const isRegistered = isCurrentDeviceRegistered(identifier)
-
-                if (!isRegistered && currentSessions.length >= maxDevs) {
-                    setPendingAuth({ user, token })
-                    setActiveDevices(currentSessions)
-                    setMaxDevicesLimit(maxDevs)
-                    setShowDeviceModal(true)
-                    return
-                }
-
-                registerCurrentDeviceSession(identifier)
-                finalizeLogin(user, token)
+                await signInWithEmail()
             } else {
                 // Stakeholder Login with Phone
                 const res = await api.post('/stakeholder/login', {
@@ -168,29 +170,7 @@ export default function LoginPage() {
                 navigate('/analytics') // Stakeholders always go to analytics first
             }
         } catch (err) {
-            // Super Admin JS fallback when admin@probloom.com / ProBloom@2025! is entered
-            // and the backend rejects or is unreachable
-            if (loginId.trim().toLowerCase() === 'admin@probloom.com' && password === 'ProBloom@2025!') {
-                const adminUser = {
-                    _id: 'probloom-hq-admin',
-                    id: 'probloom-hq-admin',
-                    name: 'ProBloom Admin',
-                    email: 'admin@probloom.com',
-                    restaurantName: 'ProBloom HQ',
-                    role: 'owner',
-                    isProBloomAdmin: true,
-                    isActive: true,
-                    isApproved: true
-                };
-                registerCurrentDeviceSession('admin@probloom.com');
-                finalizeLogin(adminUser, 'probloom-hq-local-session');
-                return;
-            }
-            if (!err.response) {
-                setError('Cannot connect to ProBloom API server. Please check your internet connection or server status.')
-            } else {
-                setError(err.response?.data?.message || 'Invalid credentials. Please try again.')
-            }
+            showLoginError(err)
         } finally {
             setLoading(false)
         }
@@ -418,10 +398,7 @@ export default function LoginPage() {
                         activeDevices={activeDevices}
                         maxDevices={maxDevicesLimit}
                         onSelectLogoutDevice={handleSelectLogoutDevice}
-                        onCancel={() => {
-                            setShowDeviceModal(false)
-                            setPendingAuth(null)
-                        }}
+                        onCancel={() => setShowDeviceModal(false)}
                     />
                 )}
             </div>

@@ -10,6 +10,7 @@
  *  - "mini_bt"       → Mini 2-inch Bluetooth thermal printer (same BT stack, 32-char width template)
  */
 
+import { getUpiPayment, upiQrEscPos, upiQrHtml, upiQrDataUrl } from '../utils/upiQr.js';
 import api from './client';
 import { getProcessedLogoEscPosBytes, processLogoForThermalCanvas } from '../utils/logoPrinterUtils';
 import { getDeviceDate, formatDeviceDateShort, formatDeviceTime12, formatDeviceDateTime, formatDate, formatShortDate, saveLocalBillTimestamp } from '../utils/deviceTimeUtils';
@@ -743,6 +744,8 @@ async function buildUsbBillBytes(order) {
         }
         bytes.push(...textToBytes(DIV + '\n'));
     }
+
+    bytes.push(...upiQrEscPos(getUpiPayment(roundedTotal, order.orderNumber || order.billNo, order.paidAmount ?? order.amountPaid), dotsWidth));
 
     bytes.push(...ESC_CENTER);
     if (settings.showThankYou !== false) {
@@ -1680,6 +1683,7 @@ function buildBillHtml(order, settings = {}) {
                 ${balanceAmount > 0 ? `<div class="bold">Balance Due: ${balanceAmount.toFixed(2)}</div>` : ''}
             </div>
             <div class="divider"></div>
+            ${upiQrHtml(getUpiPayment(total, order.orderNumber || order.billNo, order.paidAmount ?? order.amountPaid), is2Inch ? 32 : 38)}
             ${settings?.showThankYou !== false ? `
                 <div class="center" style="font-size: 11px;">
                     <div>THANK YOU ! VISIT AGAIN</div>
@@ -1851,6 +1855,7 @@ function buildStitchingBillHtml(order, settings = {}) {
                 <div class="bold" style="color: #000; margin-top: 2px;">Balance Due: Rs. ${balanceAmount.toFixed(2)}</div>
             </div>
             <div class="divider"></div>
+            ${upiQrHtml(getUpiPayment(balanceAmount, order.tokenNumber || order.orderNumber || order.billNo), is2Inch ? 32 : 38)}
             ${settings?.showThankYou !== false ? `
                 <div class="center" style="font-size: 11px;">
                     <div>THANK YOU ! VISIT AGAIN</div>
@@ -2324,6 +2329,15 @@ async function iMinPrintBill(order, paperWidth = 58) {
             sdk.printText('--------------------------------\n');
         }
 
+        const upi = getUpiPayment(total, order.orderNumber || order.billNo, order.paidAmount ?? order.amountPaid);
+        if (upi) {
+            sdk.setAlignment(1);
+            sdk.printText(`SCAN & PAY Rs. ${upi.amount.toFixed(2)}\n`);
+            if (typeof sdk.printSingleBitmap === 'function') sdk.printSingleBitmap(upiQrDataUrl(upi.uri, paperWidth === 80 ? 340 : 270));
+            else if (typeof sdk.printQrCode === 'function') sdk.printQrCode(upi.uri);
+            sdk.printText(`\nUPI ID: ${upi.upiId}\n`);
+            if (upi.mobile) sdk.printText(`UPI Mobile: ${upi.mobile}\n`);
+        }
         if (settings.showThankYou !== false) {
             sdk.printText('\nTHANK YOU ! VISIT AGAIN\n');
         }
@@ -3054,6 +3068,12 @@ async function miniBluetoothPrintBill(order) {
             await btWrite(DIV, btAddress);
         }
 
+        const upiBytes = upiQrEscPos(getUpiPayment(roundedTotal, order.orderNumber || order.billNo, order.paidAmount ?? order.amountPaid), 384);
+        if (upiBytes.length) {
+            await btWrite(new Uint8Array(upiBytes), btAddress);
+            await btWrite(ALIGN_LEFT, btAddress);
+        }
+
         // ── Footer (manual center on 32-char width) ──
         if (settings.showThankYou !== false) {
             await btWrite(centerPad('THANK YOU ! VISIT AGAIN'), btAddress);
@@ -3481,6 +3501,11 @@ async function bluetoothPrintStitchingBill(order) {
         await btWrite(SEP, btAddress);
 
         await btWrite(ALIGN_CENTER, btAddress);
+        const upiBytes = upiQrEscPos(getUpiPayment(balanceAmount, order.tokenNumber || order.orderNumber || order.billNo), 576);
+        if (upiBytes.length) {
+            await btWrite(new Uint8Array(upiBytes), btAddress);
+            await btWrite(ALIGN_CENTER, btAddress); // for the footer below
+        }
         await btWrite('THANK YOU ! VISIT AGAIN\n', btAddress);
         await btWrite('Powered by ProBloom\n', btAddress);
         await btWrite('\n\n\n\n', btAddress);
@@ -3604,6 +3629,11 @@ async function miniBluetoothPrintStitchingBill(order) {
 
         // Footer
         await btWrite(ALIGN_CENTER, btAddress);
+        const upiBytes = upiQrEscPos(getUpiPayment(balanceAmount, order.tokenNumber || order.orderNumber || order.billNo), 384);
+        if (upiBytes.length) {
+            await btWrite(new Uint8Array(upiBytes), btAddress);
+            await btWrite(ALIGN_CENTER, btAddress); // for the footer below
+        }
         await btWrite('THANK YOU ! VISIT AGAIN\n', btAddress);
         await btWrite('Powered by ProBloom\n', btAddress);
         await btWrite('\n\n\n\n', btAddress);

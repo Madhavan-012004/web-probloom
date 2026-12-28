@@ -2,10 +2,16 @@ import React, { createContext, useContext, useState } from 'react'
 import api from '../api/client'
 import { getAssignedLocations } from '../services/vehicleLocationService.js'
 import { safeSetItem } from '../utils/storageUtils.js'
+import { getDeviceId } from '../utils/deviceHelper.js'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
+    // Earlier builds could store a made-up admin session that the server never accepts
+    if (localStorage.getItem('km_token') === 'probloom-hq-local-session') {
+        localStorage.removeItem('km_token')
+        localStorage.removeItem('km_user')
+    }
     const [user, setUser] = useState(() => {
         try {
             const u = JSON.parse(localStorage.getItem('km_user'))
@@ -26,7 +32,7 @@ export function AuthProvider({ children }) {
     const fetchAttendanceStatus = async () => {
         // Skip all API calls while the system is under maintenance
         if (localStorage.getItem('km_maintenance_active') === 'true') return
-        if (!token || user?.role === 'owner' || user?.role === 'stakeholder') return
+        if (!token || user?.role === 'owner' || user?.role === 'stakeholder' || user?.role === 'sales_person') return
         try {
             const res = await api.get('/attendance/status')
             if (res.data.success && res.data.data.isActive) {
@@ -97,6 +103,11 @@ export function AuthProvider({ children }) {
             }
         } catch (err) {
             console.log('Logout attendance error (ignored):', err)
+        }
+        try {
+            if (user?.maxDevices) await api.post('/auth/device/release', { deviceId: getDeviceId() })
+        } catch (err) {
+            console.log('Device release error (ignored):', err)
         }
         setUser(null)
         setToken(null)

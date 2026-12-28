@@ -646,7 +646,10 @@
     letter-spacing: 0.5px;
 }
 
-.hq-input-group input {
+.hq-input-group select option { background: #09090b; color: #fff; }
+
+.hq-input-group input,
+.hq-input-group select {
     width: 100%;
     background: var(--hq-input-bg);
     border: 1px solid var(--hq-border);
@@ -1204,4 +1207,13 @@
     background: rgba(239, 68, 68, 0.12);
     border: 1px solid rgba(239, 68, 68, 0.3);
     color: var(--hq-red);
+}
+
+/* Inside the dark modal the light card would hide the modal's light text */
+.hq-modal .hq-offline-generator {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin-bottom: 0;
 }

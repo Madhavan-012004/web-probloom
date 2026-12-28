@@ -36,15 +36,18 @@ export default function ProBloomProvisionClient() {
             const data = res.data.data
 
             // Navigate back to HQ and pass the new data natively via router state
-            // so we can show the "download license" modal instantly
-            navigate('/probloom-hq', {
+            // Onprime clients go straight to the license step, which needs their machine.req
+            navigate('/probloom-hq/accounts', {
                 state: {
                     newClientSuccess: true,
-                    licenseData: data?.licenseKey ? { client: data.user, key: data.licenseKey } : null
+                    offlineClient: type === 'prime' ? data?.user : null
                 }
             })
         } catch (err) {
-            setError(err.response?.data?.message || 'Failed to deploy client.')
+            const status = err.response?.status
+            setError(err.response?.data?.message || (status === 401 || status === 403
+                ? 'Your sign-in was rejected. Sign out, sign in again, then retry.'
+                : `Failed to deploy client (${status ? `HTTP ${status}` : err.message}).`))
         } finally {
             setLoading(false)
         }
@@ -65,7 +68,7 @@ export default function ProBloomProvisionClient() {
                     </div>
                 </div>
                 <div className="hq-nav-actions">
-                    <button className="hq-btn hq-btn-outline" onClick={() => navigate('/probloom-hq')}>
+                    <button className="hq-btn hq-btn-outline" onClick={() => navigate('/probloom-hq/accounts')}>
                         {Icons.ArrowLeft} Return to Dashboard
                     </button>
                 </div>
@@ -144,7 +147,7 @@ export default function ProBloomProvisionClient() {
                         )}
 
                         <div style={{ display: 'flex', gap: '15px', marginTop: '3rem' }}>
-                            <button type="button" className="hq-btn hq-btn-outline" style={{ flex: 1, justifyContent: 'center' }} onClick={() => navigate('/probloom-hq')}>
+                            <button type="button" className="hq-btn hq-btn-outline" style={{ flex: 1, justifyContent: 'center' }} onClick={() => navigate('/probloom-hq/accounts')}>
                                 Abort Deployment
                             </button>
                             <button type="submit" className={`hq-btn hq-btn-glow ${type === 'prime' ? 'hq-btn-prime' : 'hq-btn-digital'}`} style={{ flex: 1, justifyContent: 'center' }} disabled={loading}>

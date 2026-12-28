@@ -4314,3 +4314,39 @@
 [data-theme='light'] .set-btn-mini.active {
     color: #000 !important;
 }
+/* ── Order panel: tidy rows ── */
+.pos-order .cart-items { overflow-x: hidden; }
+.pos-order .cart-item { flex-shrink: 0; align-items: center; gap: 10px; padding: 9px 10px; }
+.pos-order .cart-item-info { flex: 1; min-width: 0; }
+.pos-order .cart-item-name { overflow-wrap: anywhere; line-height: 1.3; }
+.pos-order .cart-item-price { font-variant-numeric: tabular-nums; }
+.pos-order .cart-item-qty { gap: 5px; }
+.pos-order .cart-item-qty .qty-btn { width: 28px; height: 28px; flex: none; font-size: 16px; }
+.pos-order .cart-item-qty input { width: 48px !important; height: 28px; margin: 0; padding: 0 4px !important; font-weight: 700; appearance: textfield; }
+.pos-order .cart-item-qty input::-webkit-inner-spin-button,
+.pos-order .cart-item-qty input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Shorter laptop screens: smaller header and buttons leave more room for items */
+@media (min-width: 769px) and (max-height: 900px) {
+  .pos-order .premium-sidebar-header { padding: 8px 12px; gap: 6px; }
+  .pos-order .table-meta-actions-row { padding: 4px 8px; }
+  .pos-order .cart-items { padding: 8px; gap: 6px; }
+  .pos-order .cart-summary-compact { padding: 8px 12px; gap: 6px; }
+  .pos-order .cart-summary-compact .compact-btn { padding: 7px 8px; min-height: 34px; }
+  .pos-order .cart-summary-compact .connect-scale-pos-btn { padding: 4px; margin: 0; }
+}
+
+/* The accent colour is too pale to read as text on white */
+.light-mode .menu-item-price,
+.light-mode .pos-order .total-value { color: color-mix(in srgb, var(--accent) 40%, #14210a); }
+
+/* Phones: totals and buttons stay in the order section instead of floating half-hidden over the screen edge */
+@media (max-width: 768px) {
+  .pos-order .cart-summary-compact {
+    position: static;
+    margin: 0;
+    padding: 12px !important;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}

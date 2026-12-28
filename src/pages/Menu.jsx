@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import api from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useLanguage } from '../context/LanguageContext.jsx'
@@ -6,6 +7,7 @@ import { usePOSMode } from '../context/POSModeContext.jsx'
 import { useTranslation } from 'react-i18next'
 import { getItemImage, saveItemImage, compressImageBase64 } from '../services/itemImageService.js'
 import ZomatoSyncModal from '../components/ZomatoSyncModal.jsx'
+import CameraScanner from '../components/CameraScanner.jsx'
 import './Simple.css'
 import './Menu.css'
 
@@ -23,6 +25,8 @@ export default function MenuPage() {
 
     // Modal state
     const [showModal, setShowModal] = useState(false)
+    const [saving, setSaving] = useState(false)
+    const [scanningBarcode, setScanningBarcode] = useState(false)
     const [editingItem, setEditingItem] = useState(null)
     const [formData, setFormData] = useState({
         name: '', tamilName: '', description: '', tamilDescription: '', price: '', category: 'Main Course',
@@ -148,7 +152,7 @@ export default function MenuPage() {
     const handleAdd = () => {
         setEditingItem(null)
         setFormData({
-            name: '', tamilName: '', description: '', tamilDescription: '',
+            name: '', tamilName: '', description: '', tamilDescription: '', barcode: '',
             price: '', category: isPoultry ? 'Chicken' : 'Main Course',
             isVeg: true, isAvailable: true,
             dietaryType: 'veg', servingInfo: '', portionValue: '', portionUnit: 'grams',
@@ -165,6 +169,7 @@ export default function MenuPage() {
         setEditingItem(item)
         setFormData({
             name: item.name,
+            barcode: item.barcode || '',
             tamilName: item.tamilName || '',
             description: item.description || '',
             tamilDescription: item.tamilDescription || '',
@@ -217,10 +222,18 @@ export default function MenuPage() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (saving) return
+        setSaving(true)
         try {
+            const price = Number(formData.price) || 0
             const payload = {
                 ...formData,
-                price: Number(formData.price),
+                name: formData.name.trim(),
+                category: (formData.category || '').trim(),
+                price,
+                // the form has no separate cost/selling fields outside poultry mode
+                buyingPrice: Number(formData.buyingPrice) || 0,
+                sellingPrice: price,
                 isVeg: formData.dietaryType === 'veg',
                 portionValue: formData.portionValue ? Number(formData.portionValue) : null,
                 preparationTime: formData.preparationTime ? Number(formData.preparationTime) : 15,
@@ -278,8 +291,11 @@ export default function MenuPage() {
             fetchMenu()
         } catch (error) {
             setUploadingImage(false)
-            alert(editingItem ? t('menu.update_failed', 'Failed to update item') : t('menu.add_failed', 'Failed to add item'))
+            const reason = error.response?.data?.message
+            alert((editingItem ? t('menu.update_failed', 'Failed to update item') : t('menu.add_failed', 'Failed to add item')) + (reason ? `: ${reason}` : ''))
             console.error(error)
+        } finally {
+            setSaving(false)
         }
     }
 
@@ -476,54 +492,51 @@ export default function MenuPage() {
                 </div>
             )}
 
-            {showModal && (
-                <div className="modal-overlay">
-                    <div className="modal-content menu-modal-content">
-                        <div className="modal-header">
-                            <h2 style={{ color: 'var(--text-primary)' }}>{editingItem ? t('menu.edit_item', 'Edit Menu Item') : t('menu.add_new_item', 'Add New Item')}</h2>
-                            <button className="close-modal-btn" onClick={() => setShowModal(false)}>&times;</button>
-                        </div>
-                        <form className="modal-form" onSubmit={handleSubmit}>
-                            <div style={{ padding: '10px 0' }}>
-                                {/* Top Section */}
-                                <div style={{ display: 'flex', gap: '24px', marginBottom: '16px' }}>
-                                    <div className="menu-image-upload-section" style={{ width: '120px', flexShrink: 0, marginBottom: 0 }}>
-                                        <div className="menu-image-dropzone" onClick={() => imageInputRef.current?.click()}>
-                                            {imagePreview ? (
-                                                <img src={imagePreview} alt="Preview" className="menu-image-preview" />
-                                            ) : (
-                                                <div className="menu-image-placeholder">
-                                                    <span style={{ fontSize: '24px', marginBottom: '4px' }}>🍽️</span>
-                                                    <span style={{ fontSize: '10px', textAlign: 'center' }}>Upload<br />Photo</span>
-                                                </div>
-                                            )}
-                                            <input ref={imageInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageChange} />
-                                        </div>
+            {showModal && createPortal(
+                <div className="mif-overlay">
+                    <form className={`mif-dialog ${isRestaurant || isPoultry ? 'mif-wide' : ''}`} onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby="mif-title">
+                        <header className="mif-header">
+                            <h2 id="mif-title">{editingItem ? t('menu.edit_item', 'Edit Menu Item') : t('menu.add_new_item', 'Add New Item')}</h2>
+                            <button type="button" className="mif-close" aria-label="Close" onClick={() => setShowModal(false)}>&times;</button>
+                        </header>
+
+                        <div className="mif-body">
+                            <section className="mif-card">
+                                <h3>Item details</h3>
+                                <div className="mif-top">
+                                    <div className="mif-photo">
+                                        <button type="button" className="mif-dropzone" onClick={() => imageInputRef.current?.click()}>
+                                            {imagePreview
+                                                ? <img src={imagePreview} alt="Preview" />
+                                                : <span><span className="mif-photo-icon">🍽️</span>Upload photo</span>}
+                                        </button>
+                                        <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={handleImageChange} />
                                         {imagePreview && (
-                                            <button type="button" style={{ marginTop: '8px', padding: '4px 8px', fontSize: '11px', background: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', border: 'none', borderRadius: '4px', cursor: 'pointer', width: '100%' }} onClick={() => { setImageFile(null); setImagePreview(null); }}>
-                                                ✕ Remove
-                                            </button>
+                                            <button type="button" className="mif-remove" onClick={() => { setImageFile(null); setImagePreview(null); }}>✕ Remove</button>
                                         )}
                                     </div>
-
-                                    <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', alignItems: 'start' }}>
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label>📝 {t('menu.item_name_en', 'Item Name')}</label>
-                                            <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="E.g. Chicken Lollipops" />
+                                    <div className="mif-names">
+                                        <div className="mif-field">
+                                            <label>{t('menu.item_name_en', 'Item Name')}</label>
+                                            <input required autoFocus value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} placeholder="E.g. Chicken Lollipops" />
                                         </div>
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label>🔤 {t('menu.item_name_ta', 'Tamil Name')} <span style={{ opacity: 0.5, fontWeight: 'normal' }}>{t('menu.optional', '(Opt)')}</span></label>
+                                        <div className="mif-field">
+                                            <label>{t('menu.item_name_ta', 'Tamil Name')} <em>{t('menu.optional', '(Opt)')}</em></label>
                                             <input value={formData.tamilName} onChange={e => setFormData({ ...formData, tamilName: e.target.value })} placeholder="E.g. சிக்கன்" />
                                         </div>
-                                        {!isPoultry && (
-                                            <div className="form-group" style={{ marginBottom: 0 }}>
-                                                <label>💰 {t('menu.price', 'Price')} (&#8377;)</label>
-                                                <input required type="number" min="0" value={formData.price} onChange={e => setFormData({ ...formData, price: e.target.value })} placeholder="250" />
-                                            </div>
-                                        )}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label>🏷️ {t('menu.category_label', 'Category')}</label>
-                                            {(!formData.category || uniqueCategories.includes(formData.category)) ? (
+                                    </div>
+                                </div>
+
+                                <div className="mif-row">
+                                    {!isPoultry && (
+                                        <div className="mif-field">
+                                            <label>{t('menu.price', 'Price')} (&#8377;)</label>
+                                            <input required type="number" min="0" step="any" inputMode="decimal" value={formData.price} onChange={e => setFormData({ ...formData, price: e.target.value })} placeholder="250" />
+                                        </div>
+                                    )}
+                                    <div className="mif-field">
+                                        <label>{t('menu.category_label', 'Category')}</label>
+                                        {(!formData.category || uniqueCategories.includes(formData.category)) ? (
                                                 <select
                                                     required
                                                     value={formData.category || ''}
@@ -553,44 +566,85 @@ export default function MenuPage() {
                                                     <button type="button" onClick={() => setFormData({ ...formData, category: uniqueCategories[0] || '' })} style={{ padding: '0 12px', background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer' }}>✖</button>
                                                 </div>
                                             )}
-                                        </div>
                                     </div>
                                 </div>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                                    <div className="form-group" style={{ marginBottom: 0 }}>
-                                        <label>📄 {t('menu.description', 'Description')} <span style={{ opacity: 0.5, fontWeight: 'normal' }}>(Opt)</span></label>
-                                        <textarea value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} placeholder="Brief description..." rows={2} style={{ resize: 'none' }} />
+                                <div className="mif-field">
+                                    <label>Barcode <em>(Opt)</em></label>
+                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                        <input
+                                            value={formData.barcode || ''}
+                                            onChange={e => setFormData({ ...formData, barcode: e.target.value })}
+                                            // a hand-held scanner ends with Enter, which must not save the form
+                                            onKeyDown={e => { if (e.key === 'Enter') e.preventDefault() }}
+                                            placeholder="Scan or type the number on the pack"
+                                            autoComplete="off"
+                                        />
+                                        <button type="button" className="mif-cancel" style={{ minWidth: 0, height: '42px', whiteSpace: 'nowrap' }} onClick={() => setScanningBarcode(true)}>📷 Scan</button>
                                     </div>
-                                    <div className="form-group" style={{ marginBottom: 0 }}>
-                                        <label>🔤 {t('menu.description_ta', 'Tamil Description')} <span style={{ opacity: 0.5, fontWeight: 'normal' }}>(Opt)</span></label>
-                                        <textarea value={formData.tamilDescription} onChange={e => setFormData({ ...formData, tamilDescription: e.target.value })} placeholder="இந்த உணவு பற்றிய குறிப்பு..." rows={2} style={{ resize: 'none' }} />
+                                </div>
+                                {scanningBarcode && (
+                                    <CameraScanner
+                                        title="Scan the item's barcode"
+                                        onClose={() => setScanningBarcode(false)}
+                                        onScan={(code) => {
+                                            setFormData(current => ({ ...current, barcode: code }))
+                                            setScanningBarcode(false)
+                                            return { ok: true, message: code }
+                                        }}
+                                    />
+                                )}
+
+                                <div className="mif-row">
+                                    <div className="mif-field">
+                                        <label>{t('menu.description', 'Description')} <em>(Opt)</em></label>
+                                        <textarea rows={3} value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} placeholder="Brief description..." />
+                                    </div>
+                                    <div className="mif-field">
+                                        <label>{t('menu.description_ta', 'Tamil Description')} <em>(Opt)</em></label>
+                                        <textarea rows={3} value={formData.tamilDescription} onChange={e => setFormData({ ...formData, tamilDescription: e.target.value })} placeholder="இந்த உணவு பற்றிய குறிப்பு..." />
                                     </div>
                                 </div>
 
-                                {/* Dynamic Pricing Engine (Poultry) */}
-                                {isPoultry && (
+                                <div className="mif-checks">
+                                    <label>
+                                        <input type="checkbox" checked={formData.isAvailable} onChange={e => setFormData({ ...formData, isAvailable: e.target.checked })} />
+                                        {t('menu.is_available', 'Currently In Stock (Available for POS & Online Orders)')}
+                                    </label>
+                                    {!isRestaurant && (
+                                        <label>
+                                            <input type="checkbox" checked={formData.isVeg} onChange={e => setFormData({ ...formData, isVeg: e.target.checked, dietaryType: e.target.checked ? 'veg' : 'non-veg' })} />
+                                            {t('menu.is_veg', 'Vegetarian Item')}
+                                        </label>
+                                    )}
+                                </div>
+                            </section>
+
+                            {isPoultry && (
+                                <section className="mif-card">
+                                    <h3>Pricing</h3>
+                                    {isPoultry && (
                                     <div style={{ background: 'rgba(198,245,61,0.06)', border: '1px solid rgba(198,245,61,0.2)', borderRadius: '10px', padding: '16px', marginBottom: '0' }}>
                                         <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent)', marginBottom: '14px', display: 'flex', justifyContent: 'space-between' }}>
                                             <span>🐔 Mathematical Pricing Settings</span>
                                             <span>Current {formData.category || 'Category'} Base: ₹{categoryRates[(formData.category || '').trim().toUpperCase()] || formData.buyingPrice || '0'}</span>
                                         </div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '14px', alignItems: 'end' }}>
-                                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <div className="mif-field">
                                                 <label>⚠️ Wastage (%)</label>
                                                 <input required type="number" min="0" step="0.5"
                                                     value={formData.wastage}
                                                     onChange={e => setFormData({ ...formData, wastage: e.target.value })}
                                                     placeholder="20" />
                                             </div>
-                                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <div className="mif-field">
                                                 <label>🤑 Profit Margin (₹)</label>
                                                 <input required type="number" min="0" step="1"
                                                     value={formData.profit}
                                                     onChange={e => setFormData({ ...formData, profit: e.target.value })}
                                                     placeholder="60" />
                                             </div>
-                                            <div className="form-group" style={{ marginBottom: 0 }}>
+                                            <div className="mif-field">
                                                 <label>⚖️ Quantity Type</label>
                                                 <select required
                                                     value={formData.quantityType}
@@ -601,7 +655,7 @@ export default function MenuPage() {
                                                 </select>
                                             </div>
 
-                                            <div className="form-group" style={{ marginBottom: 0, gridColumn: '1 / -1', background: 'rgba(0,0,0,0.25)', padding: '12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)' }}>
+                                            <div className="mif-field" style={{ gridColumn: '1 / -1', background: 'var(--bg-primary)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border)' }}>
                                                 <label style={{ color: 'var(--text-secondary)' }}>💰 Calculated Retail Price</label>
                                                 <div style={{ fontSize: '22px', fontWeight: 'bold', color: 'var(--accent)', marginTop: '4px' }}>
                                                     {formData.category && (categoryRates[(formData.category || '').trim().toUpperCase()] || formData.buyingPrice) ? (
@@ -617,36 +671,16 @@ export default function MenuPage() {
                                         </div>
                                     </div>
                                 )}
+                                </section>
+                            )}
 
-                                {/* Stock & Availability Status */}
-                                <div style={{ display: 'flex', gap: '20px', background: 'var(--bg-primary)', padding: '12px 16px', borderRadius: '8px', border: '1px solid var(--border)', marginTop: '16px' }}>
-                                    {!isRestaurant && (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <input type="checkbox" id="isVeg" checked={formData.isVeg} onChange={e => setFormData({ ...formData, isVeg: e.target.checked, dietaryType: e.target.checked ? 'veg' : 'non-veg' })} style={{ width: '16px', height: '16px', margin: 0 }} />
-                                            <label htmlFor="isVeg" style={{ fontSize: '13px', margin: 0, textTransform: 'none', fontWeight: 500 }}>{t('menu.is_veg', 'Vegetarian Item')}</label>
-                                        </div>
-                                    )}
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                        <input type="checkbox" id="isAvailable" checked={formData.isAvailable} onChange={e => setFormData({ ...formData, isAvailable: e.target.checked })} style={{ width: '16px', height: '16px', margin: 0 }} />
-                                        <label htmlFor="isAvailable" style={{ fontSize: '13px', margin: 0, textTransform: 'none', fontWeight: 600 }}>{t('menu.is_available', 'Currently In Stock (Available for POS & Online Orders)')}</label>
-                                    </div>
-                                </div>
-
-                                {/* Zomato & Online Ordering Attributes Box (Restaurant Layout Only) */}
-                                {isRestaurant && (
-                                <div className="zomato-item-params-section">
-                                    <div className="zomato-params-header">
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <span style={{ fontSize: '16px' }}>🛵</span>
-                                            <strong>Zomato & Online Catalog Attributes</strong>
-                                        </div>
-                                        <span className="zomato-badge-pill">v3 Sync</span>
-                                    </div>
-
-                                    <div className="zomato-params-grid">
+                            {isRestaurant && (
+                                <section className="mif-card">
+                                    <h3>Online ordering <span className="zomato-badge-pill">Zomato v3 sync</span></h3>
+                                    <div className="mif-row">
                                         {/* Dietary Type: Veg / Non-Veg / Egg */}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label style={{ fontSize: '12px', fontWeight: 700 }}>🌱 Dietary Classification</label>
+                                        <div className="mif-field">
+                                            <label>🌱 Dietary Classification</label>
                                             <div className="dietary-selector-row">
                                                 <button
                                                     type="button"
@@ -673,12 +707,12 @@ export default function MenuPage() {
                                         </div>
 
                                         {/* Serving Capacity */}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label style={{ fontSize: '12px', fontWeight: 700 }}>👥 Serving Capacity</label>
+                                        <div className="mif-field">
+                                            <label>👥 Serving Capacity</label>
                                             <select
                                                 value={formData.servingInfo || ''}
                                                 onChange={e => setFormData({ ...formData, servingInfo: e.target.value })}
-                                                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px' }}
+                                               
                                             >
                                                 <option value="">Default / Unspecified</option>
                                                 <option value="1to2people">For 1 to 2 people</option>
@@ -691,21 +725,22 @@ export default function MenuPage() {
                                         </div>
 
                                         {/* Portion Size & Unit */}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label style={{ fontSize: '12px', fontWeight: 700 }}>⚖️ Portion Size & Unit</label>
+                                        <div className="mif-field">
+                                            <label>⚖️ Portion Size & Unit</label>
                                             <div style={{ display: 'flex', gap: '8px' }}>
                                                 <input
                                                     type="number"
+                                                    step="any"
                                                     min="0"
                                                     placeholder="e.g. 250"
                                                     value={formData.portionValue || ''}
                                                     onChange={e => setFormData({ ...formData, portionValue: e.target.value })}
-                                                    style={{ flex: 1, padding: '9px 12px' }}
+                                                   
                                                 />
                                                 <select
                                                     value={formData.portionUnit || 'grams'}
                                                     onChange={e => setFormData({ ...formData, portionUnit: e.target.value })}
-                                                    style={{ width: '110px', padding: '9px 8px', borderRadius: '8px' }}
+                                                    className="mif-unit"
                                                 >
                                                     <option value="grams">grams</option>
                                                     <option value="kg">kg</option>
@@ -721,12 +756,12 @@ export default function MenuPage() {
                                         </div>
 
                                         {/* Spice Level */}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label style={{ fontSize: '12px', fontWeight: 700 }}>🌶️ Spice Level</label>
+                                        <div className="mif-field">
+                                            <label>🌶️ Spice Level</label>
                                             <select
                                                 value={formData.spiceLevel || 'none'}
                                                 onChange={e => setFormData({ ...formData, spiceLevel: e.target.value })}
-                                                style={{ width: '100%', padding: '9px 12px', borderRadius: '8px' }}
+                                               
                                             >
                                                 <option value="none">Not Spicy / Normal</option>
                                                 <option value="low">Mild / Low</option>
@@ -737,37 +772,39 @@ export default function MenuPage() {
                                         </div>
 
                                         {/* Preparation Time */}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label style={{ fontSize: '12px', fontWeight: 700 }}>⏱️ Prep Time (mins)</label>
+                                        <div className="mif-field">
+                                            <label>⏱️ Prep Time (mins)</label>
                                             <input
                                                 type="number"
-                                                min="5"
-                                                max="90"
+                                                    step="any"
+                                                min="0"
+                                                max="240"
                                                 value={formData.preparationTime || 15}
                                                 onChange={e => setFormData({ ...formData, preparationTime: e.target.value })}
                                                 placeholder="15"
-                                                style={{ width: '100%', padding: '9px 12px' }}
+                                               
                                             />
                                         </div>
 
                                         {/* Item Packaging Charge Override */}
-                                        <div className="form-group" style={{ marginBottom: 0 }}>
-                                            <label style={{ fontSize: '12px', fontWeight: 700 }}>📦 Item Packing (₹) <span style={{ opacity: 0.6 }}>(Opt)</span></label>
+                                        <div className="mif-field">
+                                            <label>📦 Item Packing (₹) <span style={{ opacity: 0.6 }}>(Opt)</span></label>
                                             <input
                                                 type="number"
+                                                    step="any"
                                                 min="0"
                                                 max="150"
                                                 value={formData.zomatoItemPackagingCharge || ''}
                                                 onChange={e => setFormData({ ...formData, zomatoItemPackagingCharge: e.target.value })}
                                                 placeholder="Store default"
-                                                style={{ width: '100%', padding: '9px 12px' }}
+                                               
                                             />
                                         </div>
                                     </div>
 
                                     {/* Specialty Tags Multi-select */}
                                     <div className="zomato-tags-container">
-                                        <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)' }}>🏷️ Zomato Badges & Tags:</label>
+                                        <label>🏷️ Zomato Badges & Tags:</label>
                                         <div className="zomato-tag-chips">
                                             {[
                                                 { id: 'chef-special', label: "👨‍🍳 Chef's Special" },
@@ -797,19 +834,19 @@ export default function MenuPage() {
                                             })}
                                         </div>
                                     </div>
-                                </div>
-                                )}
-                            </div>
+                                </section>
+                            )}
+                        </div>
 
-                            <div className="modal-actions" style={{ marginTop: '20px' }}>
-                                <button type="button" className="cancel-modal-btn" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
-                                <button type="submit" className="save-modal-btn" disabled={uploadingImage}>
-                                    {uploadingImage ? '⏳ Uploading...' : editingItem ? t('menu.save_changes', 'Save Changes') : t('menu.add_item')}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
+                        <footer className="mif-footer">
+                            <button type="button" className="mif-cancel" onClick={() => setShowModal(false)}>{t('common.cancel')}</button>
+                            <button type="submit" className="mif-save" disabled={saving || uploadingImage}>
+                                {uploadingImage ? '⏳ Uploading...' : saving ? '⏳ Saving...' : editingItem ? t('menu.save_changes', 'Save Changes') : t('menu.add_item')}
+                            </button>
+                        </footer>
+                    </form>
+                </div>,
+                document.body
             )}
 
             {/* Zomato v3 Integration & Menu Sync Modal (Restaurant Layout Only) */}

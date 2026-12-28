@@ -170,7 +170,7 @@ export default function MaintenanceBanners() {
                     </form>
                 </div>
 
-                <h3 style={{ color: 'white', marginBottom: '1rem' }}>Scheduled Exclusions</h3>
+                <h3 style={{ color: 'var(--hq-text-100)', marginBottom: '1rem' }}>Scheduled Exclusions</h3>
                 <div className="hq-table-container">
                     {loading ? (
                         <div className="hq-empty-state"><div className="hq-spinner"></div><p>Fetching scheduled windows...</p></div>

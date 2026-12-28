@@ -110,6 +110,8 @@ function persistCache() {
     }
 }
 
+const LOCAL_BACKEND = import.meta.env.DEV ? 'http://localhost:8085' : 'http://localhost:8080';
+
 /**
  * Dynamically resolve backend base URL for image assets
  */
@@ -124,7 +126,7 @@ export function getBackendBaseUrl() {
             }
         }
     } catch (_) { }
-    return 'http://localhost:8080';
+    return LOCAL_BACKEND;
 }
 
 /**
@@ -137,7 +139,7 @@ export function formatImageUrl(url) {
 
     // Rewrite any local dev server host references (e.g. localhost:3000, 127.0.0.1:3000, :5173) to live API host port 8080
     if (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1') || cleanUrl.includes(':3000') || cleanUrl.includes(':5173')) {
-        cleanUrl = cleanUrl.replace(/^(https?:\/\/)?(localhost|127\.0\.0\.1)?(:(3000|5173|8080))?/, 'http://localhost:8080');
+        cleanUrl = cleanUrl.replace(/^(https?:\/\/)?(localhost|127\.0\.0\.1)?(:(3000|5173|8080|8085))?/, LOCAL_BACKEND);
     }
 
     if (cleanUrl.startsWith('data:') || cleanUrl.startsWith('blob:')) {

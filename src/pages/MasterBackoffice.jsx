@@ -52,10 +52,12 @@ function LicenseTypeBadge({ type }) {
 // AddClientModal removed entirely from this file. It is now its own page.
 
 // ─── Offline License Generator ────────────────────────────────────────────────
-function OfflineLicenseGenerator({ clientOverride = null, onComplete = null, refreshList = null }) {
+export function OfflineLicenseGenerator({ clientOverride = null, refreshList = null }) {
     const [reqFile, setReqFile] = useState(null)
     const [reqData, setReqData] = useState(null)
     const [expiryDate, setExpiryDate] = useState(() => {
+        const current = new Date(clientOverride?.subscription?.expiresAt || 0);
+        if (current > new Date()) return current.toISOString().split('T')[0];
         const d = new Date(); d.setFullYear(d.getFullYear() + 1);
         return d.toISOString().split('T')[0];
     })
@@ -104,6 +106,7 @@ function OfflineLicenseGenerator({ clientOverride = null, onComplete = null, ref
             const formData = new FormData()
             formData.append('file', reqFile)
             formData.append('expiryDate', expiryDate)
+            if (clientOverride) formData.append('clientId', clientOverride._id || clientOverride.id)
 
             const res = await api.post('/master/clients/generate-and-email-license', formData)
 
@@ -145,9 +148,9 @@ function OfflineLicenseGenerator({ clientOverride = null, onComplete = null, ref
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
 
-            setResult({ success: true, message: `✓ License generated, downloaded, and emailed to ${email}!` })
+            // Stays on screen: this password is not shown again
+            setResult({ success: true, message: `✓ License downloaded and emailed to ${email}. Sign-in on their machine: ${email} / ${generatedPassword}` })
             if (refreshList) refreshList()
-            if (onComplete) setTimeout(onComplete, 2000)
         } catch (err) {
             console.error('License generation failed:', err);
             let errMsg = err.response?.data?.message || err.message || 'Unknown error. Check console for details.';
@@ -219,71 +222,6 @@ function OfflineLicenseGenerator({ clientOverride = null, onComplete = null, ref
     )
 }
 
-// ─── License Key Modal ────────────────────────────────────────────────────────
-function LicenseModal({ client, licenseKey, onClose }) {
-    const [copied, setCopied] = useState(false)
-
-    const copy = () => {
-        navigator.clipboard.writeText(licenseKey)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-    }
-
-    const download = () => {
-        const content = [
-            '════════════════════════════════════════════════════════',
-            '       PROBLOOM — ProBloom LICENSE SECRETS        ',
-            '════════════════════════════════════════════════════════',
-            `Restaurant : ${client.restaurantName}`,
-            `Owner      : ${client.name}`,
-            `Email      : ${client.email}`,
-            `Type       : ONPRIME (Offline Secure Node)`,
-            `Issued     : ${new Date().toDateString()}`,
-            `Expires    : ${formatDate(client.subscription?.expiresAt)}`,
-            '────────────────────────────────────────────────────────',
-            'CRYPTOGRAPHIC LICENSE KEY:',
-            licenseKey,
-            '────────────────────────────────────────────────────────',
-            'Keep this file safe. Do not modify or share it.',
-            'Terminal Software by ProBloom | support@probloom.com',
-            '════════════════════════════════════════════════════════',
-        ].join('\n')
-
-        const blob = new Blob([content], { type: 'text/plain' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `probloom_${client.restaurantName.replace(/\s+/g, '_')}_license.lic`
-        a.click()
-        URL.revokeObjectURL(url)
-    }
-
-    return (
-        <div className="hq-modal-overlay" onClick={onClose}>
-            <div className="hq-modal hq-modal-lg" onClick={e => e.stopPropagation()}>
-                <div className="hq-modal-header border-bottom">
-                    <h3 className="hq-modal-title"><span className="text-prime">{Icons.Key} Cryptographic License generated</span></h3>
-                </div>
-                <div className="hq-modal-body">
-                    <p className="hq-text-muted mb-4">
-                        A secure offline license key has been provisioned for <strong>{client.restaurantName}</strong>.
-                        Download the `.lic` payload and install it onto the client's local server environment.
-                    </p>
-                    <div className="hq-code-block">{licenseKey}</div>
-                    <div className="hq-action-row mt-4">
-                        <button className="hq-btn hq-btn-outline w-full justify-center" onClick={copy}>
-                            {copied ? <><span className="text-green">{Icons.CheckCircle}</span> Copied to Clipboard</> : <> {Icons.Copy} Copy to Clipboard</>}
-                        </button>
-                        <button className="hq-btn hq-btn-glow hq-btn-green w-full justify-center" onClick={download}>
-                            {Icons.Download} Download .lic Payload
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    )
-}
-
 function getStoredTenantPasswords() {
     try {
         return JSON.parse(localStorage.getItem('probloom_tenant_passwords') || '{}')
@@ -324,8 +262,9 @@ function setTenantStaffLimit(identifier, limit) {
 
 function ClientDetailsModal({ client, onClose, onRefresh }) {
     const storedLimits = getTenantStaffLimits()
-    const initialStaffLimit = storedLimits[client.email] || storedLimits[client._id] || client.maxEmployees || 3
-    const initialDeviceLimit = getTenantDeviceLimit(client)
+    // The server's figure wins: a sales person may have changed it since this browser saved one
+    const initialStaffLimit = client.maxEmployees || storedLimits[client.email] || storedLimits[client._id] || 3
+    const initialDeviceLimit = client.maxDevices || getTenantDeviceLimit(client)
 
     const [formData, setFormData] = useState({
         advanceAmount: client.advanceAmount || 0,
@@ -474,7 +413,7 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
             doc.line(20, y, 190, y)
             y += 10
 
-            doc.text("Total Amount:", 120, y)
+            doc.text("Closing Amount:", 120, y)
             doc.text(`$${formData.totalAmount.toFixed(2)}`, 160, y)
             y += 10
             doc.text("Advance Paid:", 120, y)
@@ -631,7 +570,7 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
                             <input type="number" min="1" max="100" name="maxDevices" value={formData.maxDevices} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
                         </div>
                         <div className="hq-detail-item">
-                            <label>Total Amount</label>
+                            <label>Closing Amount</label>
                             <input type="number" name="totalAmount" value={formData.totalAmount} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
                         </div>
                         <div className="hq-detail-item">
@@ -685,8 +624,8 @@ export default function MasterBackoffice() {
     useEffect(() => {
         if (location.state?.newClientSuccess) {
             setToast('✓ Tenant successfully deployed onto cluster!')
-            if (location.state.licenseData) {
-                setModal({ type: 'license', client: location.state.licenseData.client, key: location.state.licenseData.key })
+            if (location.state.offlineClient) {
+                setModal({ type: 'offline-gen', client: location.state.offlineClient })
             }
             // Clear router state to prevent loop on refresh
             window.history.replaceState({}, '')
@@ -797,23 +736,12 @@ export default function MasterBackoffice() {
             const res = await api.put(`/master/clients/${client._id}/renew`)
             notify(`✓ Pipeline extended until ${formatDate(res.data.data?.newExpiry)}`)
             fetchClients()
-            if (res.data.data?.licenseKey && client.licenseType === 'prime') {
-                setModal({ type: 'license', client, key: res.data.data.licenseKey })
+            if (client.licenseType === 'prime') {
+                // The installed license still carries the old expiry
+                setModal({ type: 'offline-gen', client })
             }
         } catch (err) {
             notify(err.response?.data?.message || 'Renew failed.')
-        } finally {
-            setActionLoading(null)
-        }
-    }
-
-    const handleGenerateLicense = async (client) => {
-        setActionLoading(client._id + '_lic')
-        try {
-            const res = await api.post(`/master/clients/${client._id}/generate-license`)
-            setModal({ type: 'license', client, key: res.data.data?.licenseKey })
-        } catch (err) {
-            notify(err.response?.data?.message || 'Failed to compile license.')
         } finally {
             setActionLoading(null)
         }
@@ -847,7 +775,7 @@ export default function MasterBackoffice() {
     // handleAddSuccess removed (moved to route transition)
 
     return (
-        <div className="hq-layout">
+        <div className="hq-layout hq-accounts">
             <div className="hq-ambient-glow hq-ambient-1"></div>
             <div className="hq-ambient-glow hq-ambient-2"></div>
 
@@ -875,55 +803,6 @@ export default function MasterBackoffice() {
             </nav>
 
             <main className="hq-main">
-                <div className="hq-layout-inner">
-                    <OfflineLicenseGenerator refreshList={fetchClients} />
-                </div>
-                {/* ── Metrics Grid ── */}
-                <div className="hq-metrics-grid">
-                    <div className="hq-metric-card">
-                        <div className="hq-metric-icon bg-faded-blue text-blue">{Icons.Users}</div>
-                        <div className="hq-metric-content">
-                            <div className="hq-metric-val">{stats.total ?? '—'}</div>
-                            <div className="hq-metric-label">Nodes Provisioned</div>
-                        </div>
-                    </div>
-                    <div className="hq-metric-card">
-                        <div className="hq-metric-icon bg-faded-green text-green">{Icons.CheckCircle}</div>
-                        <div className="hq-metric-content">
-                            <div className="hq-metric-val">{stats.active ?? '—'}</div>
-                            <div className="hq-metric-label">Active Leases</div>
-                        </div>
-                    </div>
-                    <div className="hq-metric-card border-glow-warning">
-                        <div className="hq-metric-icon bg-faded-orange text-orange">{Icons.AlertTriangle}</div>
-                        <div className="hq-metric-content">
-                            <div className="hq-metric-val text-orange">{stats.expiringSoon ?? '—'}</div>
-                            <div className="hq-metric-label">Expiring Soon</div>
-                        </div>
-                    </div>
-                    <div className="hq-metric-card border-glow-danger">
-                        <div className="hq-metric-icon bg-faded-red text-red">{Icons.Lock}</div>
-                        <div className="hq-metric-content">
-                            <div className="hq-metric-val text-red">{stats.expired ?? '—'}</div>
-                            <div className="hq-metric-label">Locked Out</div>
-                        </div>
-                    </div>
-                    <div className="hq-metric-card">
-                        <div className="hq-metric-icon bg-faded-cyan text-cyan">{Icons.Cloud}</div>
-                        <div className="hq-metric-content">
-                            <div className="hq-metric-val text-cyan">{stats.digital ?? '—'}</div>
-                            <div className="hq-metric-label">Cloud Cluster</div>
-                        </div>
-                    </div>
-                    <div className="hq-metric-card border-glow-prime">
-                        <div className="hq-metric-icon bg-faded-prime text-prime">{Icons.Key}</div>
-                        <div className="hq-metric-content">
-                            <div className="hq-metric-val text-prime">{stats.prime ?? '—'}</div>
-                            <div className="hq-metric-label">Onprime Offline</div>
-                        </div>
-                    </div>
-                </div>
-
                 {/* ── Control Bar ── */}
                 <div className="hq-control-bar">
                     <div className="hq-search-wrapper">
@@ -947,9 +826,6 @@ export default function MasterBackoffice() {
                         </button>
                         <button className="hq-btn hq-btn-glow hq-btn-prime" onClick={() => navigate('/probloom-hq/provision?type=prime')}>
                             {Icons.Key} Provision Onprime
-                        </button>
-                        <button className="hq-btn hq-btn-glow hq-btn-digital" style={{ background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.4), rgba(245, 158, 11, 0.1))', color: '#fcd34d', borderColor: '#fcd34d' }} onClick={() => navigate('/probloom-hq/maintenance')}>
-                            {Icons.AlertTriangle} Configure Maintenance
                         </button>
                     </div>
                 </div>
@@ -991,11 +867,12 @@ export default function MasterBackoffice() {
                                                 <div className="hq-tenant-cell">
                                                     <div className="hq-tenant-name">{c.restaurantName}</div>
                                                     <div className="hq-tenant-sub">{c.email}</div>
+                                                    {c.salesPersonName && <div className="hq-tenant-sub">Sales: {c.salesPersonName}{c.trial ? ' · trial' : ''}{c.deletedAt ? ' · deleted by sales' : ''}</div>}
                                                     <div style={{ marginTop: '3px', display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                                                         {(() => {
                                                             const limits = getTenantStaffLimits();
-                                                            const staffLimit = limits[c.email] || limits[c._id] || c.maxEmployees || 3;
-                                                            const devLimit = getTenantDeviceLimit(c);
+                                                            const staffLimit = c.maxEmployees || limits[c.email] || limits[c._id] || 3;
+                                                            const devLimit = c.maxDevices || getTenantDeviceLimit(c);
                                                             const pwd = getEffectiveTenantPassword(c);
                                                             return (
                                                                 <>
@@ -1057,7 +934,6 @@ export default function MasterBackoffice() {
             </main>
 
             {/* ── Modals & Toasts ── */}
-            {modal?.type === 'license' && <LicenseModal client={modal.client} licenseKey={modal.key} onClose={() => setModal(null)} />}
             {modal?.type === 'offline-gen' && (
                 <div className="hq-modal-overlay" onClick={() => setModal(null)}>
                     <div className="hq-modal hq-modal-lg" onClick={e => e.stopPropagation()}>
@@ -1066,7 +942,7 @@ export default function MasterBackoffice() {
                             <p className="hq-text-muted">Target Customer: <strong>{modal.client.restaurantName}</strong></p>
                         </div>
                         <div className="hq-modal-body">
-                            <OfflineLicenseGenerator clientOverride={modal.client} onComplete={() => setModal(null)} refreshList={fetchClients} />
+                            <OfflineLicenseGenerator clientOverride={modal.client} refreshList={fetchClients} />
                         </div>
                     </div>
                 </div>

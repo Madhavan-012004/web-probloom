@@ -1,3 +1,4 @@
+import ScanButton from '../components/ScanButton.jsx'
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import api from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -1196,6 +1197,18 @@ function SupermarketPOSContent({ tabId, tabTitle, printBill, isActive, onBillNoC
         }
     }
 
+    // -- Phone camera scanner ----------------------------------
+    const handleCameraScan = async (code) => {
+        const matches = (i) => i && i.barcode && String(i.barcode) === code
+        let found = (Array.isArray(inventory) ? inventory : []).find(matches)
+        if (!found) found = (await refreshInventory(true))?.find(matches)
+        if (!found) return { ok: false, message: `Barcode ${code} is not in inventory` }
+
+        const empty = rows.findIndex(r => !r.productName)
+        forceApplyProductToRow(empty === -1 ? rows.length : empty, found, true)
+        return { ok: true, message: `Added ${found.name}` }
+    }
+
     // -- Global HID Barcode Scanner & Shortcuts ----------------
     useEffect(() => {
         function onKey(e) {
@@ -1762,6 +1775,7 @@ function SupermarketPOSContent({ tabId, tabTitle, printBill, isActive, onBillNoC
     return (
         <div className="sm-pos-root" style={{ display: isActive ? 'flex' : 'none', flex: 1 }}>
             {notification && <div className="sm-pos-toast">{notification}</div>}
+            {isActive && <ScanButton onScan={handleCameraScan} />}
 
             {/* -- HEADER FIELDS -- */}
             <div className="sm-header-bar">

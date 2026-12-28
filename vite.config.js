@@ -150,6 +150,10 @@ function osPrinterPlugin() {
   };
 }
 
+// Dev server backend. Local by default; override with VITE_API_TARGET / VITE_SOCKET_TARGET.
+const API_TARGET = process.env.VITE_API_TARGET || 'http://localhost:8085'
+const SOCKET_TARGET = process.env.VITE_SOCKET_TARGET || 'http://localhost:9092'
+
 export default defineConfig({
   base: './',
   plugins: [react(), osPrinterPlugin()],
@@ -187,7 +191,7 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://144.217.89.193:8080',
+        target: API_TARGET,
         changeOrigin: true,
         configure: (proxy) => {
           proxy.on('error', (_err, _req, res) => {
@@ -204,7 +208,7 @@ export default defineConfig({
         }
       },
       '/uploads': {
-        target: 'http://144.217.89.193:8080',
+        target: API_TARGET,
         changeOrigin: true,
         configure: (proxy) => {
           proxy.on('error', (_err, _req, res) => {
@@ -222,7 +226,7 @@ export default defineConfig({
         }
       },
       '/socket.io': {
-        target: 'http://144.217.89.193:9092',
+        target: SOCKET_TARGET,
         ws: true,
         changeOrigin: true,
       },

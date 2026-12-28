@@ -952,3 +952,11 @@
     font-size: 14px;
     color: #64748b;
 }
+
+/* Phones: a small round button that sits above the bottom navigation bar */
+.global-mobile-mode .zomato-support-float-pill {
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  padding: 10px 12px !important;
+}
+.global-mobile-mode .zomato-support-float-pill .zomato-chat-text { display: none; }

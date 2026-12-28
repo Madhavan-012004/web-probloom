@@ -79,6 +79,15 @@ api.interceptors.response.use(
         if (status === 401) {
             logger.logError('NETWORK', `HTTP 401 Unauthorized on endpoint: ${config?.url}`, err);
 
+            if (err.response.data?.code === 'SESSION_INVALID' && localStorage.getItem('km_token') && !isPublicDisplayPage) {
+                localStorage.removeItem('km_token')
+                localStorage.removeItem('km_user')
+                localStorage.removeItem('km_selected_restaurant')
+                window.location.hash = '#/login'
+                window.location.reload()
+                return Promise.reject(err)
+            }
+
             if (isPublicDisplayPage) {
                 console.warn('[Auth] Skipping auth redirect — public display page:', path)
                 return Promise.reject(err)

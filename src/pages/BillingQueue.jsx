@@ -1,3 +1,4 @@
+import { getUpiPayment, upiQrHtml } from '../utils/upiQr.js'
 import React, { useState, useEffect } from 'react'
 import api from '../api/client.js'
 import socket from '../api/socket.js'
@@ -17,7 +18,7 @@ export default function BillingQueue() {
         try {
             // Fetch orders that have requested a bill but aren't printed yet
             const res = await api.get('/orders?billRequested=true&billPrinted=false&limit=50')
-            setOrders(res.data.data.orders || [])
+            setOrders(res.data?.data?.orders || [])
         } catch (e) {
             console.error(e)
         } finally {
@@ -275,6 +276,7 @@ export default function BillingQueue() {
                             <div>Payment: <span class="bold">${order.paymentMethod?.toUpperCase() || 'CASH'}</span></div>
                             <div>CAPTAIN: ${order.waiterName || 'Staff'}</div>
                         </div>
+                        ${upiQrHtml(getUpiPayment(grandTotal, order.orderNumber, order.paidAmount))}
                         <div class="footer center">
                             <div class="bold" style="font-size: 14px; margin-bottom: 3px;">Thank You! Visit Again</div>
                             <div class="software-ref">Software by ProBloom</div>

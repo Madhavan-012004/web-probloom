@@ -1,3 +1,5 @@
+import { getUpiPayment, upiQrHtml } from '../utils/upiQr.js'
+import UpiQrPreview from '../components/UpiQrPreview.jsx'
 import React, { useEffect, useState, useCallback, useRef } from 'react'
 import api from '../api/client.js'
 import socket from '../api/socket.js'
@@ -501,6 +503,7 @@ export default function OrdersPage() {
                             <div style="font-weight: bold; margin-bottom: 2px;">${printLang === 'ta' ? 'மொத்த பொருட்கள்' : 'Total Items'}: ${totalItemsCount}</div>
                             <div>${printLang === 'ta' ? 'கட்டண முறை' : 'Payment'}: <span class="bold">${order.paymentMethod?.toUpperCase() || 'CASH'}</span></div>
                         </div>
+                        ${upiQrHtml(getUpiPayment(grandTotal, order.orderNumber, order.paidAmount))}
                         <div class="footer center">
                             <div class="bold" style="font-size: 14px; margin-bottom: 3px;">${printLang === 'ta' ? 'நன்றி! மீண்டும் வாருங்கள்' : 'Thank You! Visit Again'}</div>
                             <div class="software-ref">Software by ProBloom</div>
@@ -904,7 +907,7 @@ export default function OrdersPage() {
                                             </div>
                                         )}
                                         <div className="items-summary">
-                                            <span className="items-count">{o.items?.length || 0} Items</span>
+                                            <span className="items-count">{o.items?.length || 0} {o.items?.length === 1 ? 'Item' : 'Items'}</span>
                                             <p className="items-preview">
                                                 {o.items?.slice(0, 3).map(i => {
                                                     const q = Math.abs(i.quantity ?? i.qty ?? 1);
@@ -1130,6 +1133,7 @@ export default function OrdersPage() {
                                         {vDue > 0 && <span style={{ color: '#dc2626', fontWeight: 700 }}>Balance Due: ₹{vDue.toFixed(2)}</span>}
                                     </div>
                                 </div>
+                                <UpiQrPreview total={vTotal} billNo={vBillNo} paid={vPaid} />
                             </div>
 
                             {/* Action Buttons */}

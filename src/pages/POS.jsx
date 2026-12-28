@@ -1,3 +1,4 @@
+import { getUpiPayment, upiQrHtml } from '../utils/upiQr.js'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
@@ -11,6 +12,7 @@ import PoultryPOS from './PoultryPOS.jsx'
 import DairyPOS from './DairyPOS.jsx'
 import QueueManagementModal from '../components/QueueManagementModal.jsx'
 import './POS.css'
+import ScanButton from '../components/ScanButton.jsx'
 import logo from '../assets/LOGO.jpeg'
 import {
     printBill as thermalPrintBill,
@@ -67,6 +69,7 @@ export default function POSPage() {
     };
 
     // Barcode Scanner & Scale States
+    const scanHandlerRef = React.useRef(() => {})
     const barcodeBufferRef = React.useRef('') // useRef instead of useState to avoid keydown listener accumulation
     const [lastScannedItem, setLastScannedItem] = useState(null)
     const [scanning, setScanning] = useState(false)
@@ -325,7 +328,7 @@ export default function POSPage() {
 
             if (e.key === 'Enter') {
                 if (barcodeBufferRef.current.length >= 3) {
-                    handleBarcodeScan(barcodeBufferRef.current);
+                    scanHandlerRef.current(barcodeBufferRef.current);
                 }
                 barcodeBufferRef.current = '';
             } else if (e.key.length === 1) {
@@ -337,11 +340,10 @@ export default function POSPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []); // ✅ Empty deps — registers ONCE, never accumulates
 
+    // Used by hardware scanners and the phone camera. Returns what happened, for on-screen feedback.
     const handleBarcodeScan = async (code) => {
-        if (!selectedTable) {
-            notify("Select a table/order first!");
-            return;
-        }
+        const fail = (message) => { notify(message); return { ok: false, message }; };
+        if (!selectedTable) return fail("Select a table/order first!");
         setScanning(true);
         try {
             // Check menu items
@@ -349,34 +351,38 @@ export default function POSPage() {
 
             if (!item) {
                 // Search inventory
-                const res = await api.get(`/inventory/barcode/${code}`);
-                if (res.data.success && res.data.data) {
-                    const invItem = res.data.data;
-                    item = {
-                        menuItemId: null,
-                        inventoryItemId: invItem._id,
-                        name: invItem.name,
-                        price: invItem.price || 0,
-                        barcode: invItem.barcode,
-                        isAvailable: true,
-                        category: invItem.category
-                    };
+                try {
+                    const res = await api.get(`/inventory/barcode/${encodeURIComponent(code)}`);
+                    if (res.data.success && res.data.data) {
+                        const invItem = res.data.data;
+                        item = {
+                            menuItemId: null,
+                            inventoryItemId: invItem._id,
+                            name: invItem.name,
+                            price: invItem.price || 0,
+                            barcode: invItem.barcode,
+                            isAvailable: true,
+                            category: invItem.category
+                        };
+                    }
+                } catch (err) {
+                    if (err.response?.status !== 404) return fail(`Could not check barcode ${code}. Try again.`);
                 }
             }
 
-            if (item) {
-                addToCart(item);
-                setLastScannedItem(item);
-                setTimeout(() => setLastScannedItem(null), 3000);
-            } else {
-                notify(`Barcode ${code} not found`);
-            }
-        } catch (err) {
-            console.error(err);
+            if (!item) return fail(`Barcode ${code} is not saved on any item`);
+            if (item.isAvailable === false) return fail(`${item.name} is out of stock`);
+
+            addToCart(item);
+            setLastScannedItem(item);
+            setTimeout(() => setLastScannedItem(null), 3000);
+            return { ok: true, message: `Added ${item.name}` };
         } finally {
             setScanning(false);
         }
     };
+    // the keyboard listener is registered once, so it reads the current handler from here
+    scanHandlerRef.current = handleBarcodeScan;
 
     const getTableStatus = (num) => {
         const baseKey = `Table ${num}`
@@ -1324,7 +1330,7 @@ export default function POSPage() {
                         <h2 style="margin: 3px 0; text-transform: uppercase; font-size: 20px; font-weight: bold;">${restaurantName}</h2>
                         ${(!isKot && user?.address && billCfg.showContact) ? `<div style="font-size: 13px; margin: 2px auto; max-width: 95%; line-height: 1.2; font-weight: normal; color: #333;">${user.address}</div>` : ''}
                         ${(!isKot && billCfg.showContact && user?.phone) ? `<div style="font-size: 13px; margin-bottom: 2px;">${user.phone}</div>` : ''}
-                        ${(!isKot && billCfg.showGstNumber && jobPrintWithGst !== false) ? `<div style="font-size: 15px; margin-bottom: 3px; font-weight: normal;">GSTIN: ${user.gstNumber || 'N/A'}</div>` : ''}
+                        ${(!isKot && billCfg.showGstNumber && user?.gstNumber && jobPrintWithGst !== false) ? `<div style="font-size: 15px; margin-bottom: 3px; font-weight: normal;">GSTIN: ${user.gstNumber}</div>` : ''}
                     </div>
                     <div style="border-top: 1px solid #000; border-bottom: 1px solid #000; margin: 4px 0; padding: 3px 0;">
                         <div style="display: flex; justify-content: space-between; font-size: 15px; padding: 0 10px; font-weight: normal;">
@@ -1483,6 +1489,7 @@ export default function POSPage() {
                         <div style="font-size: 12px; padding: 0 10px; margin-bottom: 5px;">
                             <div style="font-weight: bold; margin-bottom: 2px;">${t('pos.items', 'Total Items')}: ${totalItemsCount}</div>
                         </div>
+                        ${upiQrHtml(getUpiPayment(grandTotal, orderData.orderNumber, orderData.paidAmount))}
                         <div class="center footer">
                             ${billCfg.showThankYou ? `<div class="bold" style="font-size: 14px; margin-bottom: 3px;">${t('bill.thank_you', 'Thank You! Visit Again')}</div>` : ''}
                             <div class="software-ref">${t('bill.powered_by', 'Software by ProBloom')}</div>
@@ -2854,6 +2861,11 @@ export default function POSPage() {
                             )}
                         </div>
                     </div>
+
+                    <ScanButton
+                        onScan={handleBarcodeScan}
+                        subtitle={selectedTable ? `Adding to ${selectedTable}` : 'Select a table first'}
+                    />
 
                     {/* COLUMN 3: MENU */}
                     <div className="pos-column pos-menu">
