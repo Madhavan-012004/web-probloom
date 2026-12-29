@@ -2,44 +2,40 @@ import React, { useState, useEffect, useCallback } from 'react'
 import emailjs from '@emailjs/browser'
 import { Capacitor } from '@capacitor/core'
 import api from '../api/client.js'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import AccountForm, { randomPassword } from '../console/AccountForm.jsx'
+import { POS_TYPES } from '../utils/posTypes.js'
 import { saveFileAndroid } from '../utils/capacitorDownload.js'
 import { Shell, Modal, FieldGrid, ClientTable, formatDate, errorText } from './SalesShared.jsx'
 
-const LAYOUTS = [['restaurant', 'Restaurant / QSR'], ['supermarket', 'Supermarket POS'], ['tailor', 'Tailor / Clothing'], ['poultry', 'Poultry POS']]
 const number = { type: 'number', min: 0, step: 'any' }
 const limit = { type: 'number', min: 1, max: 100 }
 
 const TERM_FIELDS = [
-    ['appLayout', 'App layout', { options: LAYOUTS }],
+    ['preferredPosMode', 'Shop type (POS)', { options: POS_TYPES }],
+    ['allPosLayouts', 'All POS layouts', { options: [['false', 'Off: only this shop type'], ['true', 'On: shop can switch layouts']] }],
     ['totalAmount', 'Closing amount (₹)', number],
     ['advanceAmount', 'Advance received (₹)', number],
-    ['wages', 'Wages (₹)', number],
     ['maxEmployees', 'Max staff / billers', limit],
     ['maxDevices', 'Max devices', limit],
 ]
 
-const VALIDITY = [['year', '1 year (paid)'], ['trial7', '7-day trial'], ['trial15', '15-day trial'], ['trial30', '30-day trial']]
+const BUSINESS_FIELDS = [
+    ['gstNumber', 'GSTIN', { maxLength: 15 }],
+    ['address', 'Address', { maxLength: 255, wide: true }],
+]
 
 const DATE_FIELDS = [
     ['change', 'Change', { options: [['7', 'Add 7 days'], ['15', 'Add 15 days'], ['30', 'Add 30 days'], ['date', 'Pick an exact date']] }],
     ['expiresOn', 'Exact end date (if picking one)', { type: 'date' }],
 ]
 
-const CREATE_FIELDS = [
-    ['restaurantName', 'Shop name', { required: true }],
-    ['validity', 'Validity', { options: VALIDITY }],
-    ['name', 'Owner name', { required: true }],
-    ['email', 'Login email', { type: 'email', required: true, autoComplete: 'off' }],
-    ['password', 'Password (6+ characters)', { type: 'text', minLength: 6, required: true, autoComplete: 'off' }],
-    ['phone', 'Phone'],
-    ...TERM_FIELDS,
-]
-
 const EDIT_FIELDS = [
     ['phone', 'Phone'],
-    ...TERM_FIELDS.slice(0, 3),
+    ...BUSINESS_FIELDS,
+    ...TERM_FIELDS.slice(0, 4),
     ['amountPaid', 'Later payments received (₹)', number],
-    ...TERM_FIELDS.slice(3),
+    ...TERM_FIELDS.slice(4),
 ]
 
 const RENEW_FIELDS = [
@@ -173,7 +169,63 @@ function DeleteModal({ client, onConfirm, onClose }) {
     )
 }
 
+/** For an owner who cannot use "Forgot password": set a new one and read it out to them. */
+function PasswordModal({ client, onClose }) {
+    const [password, setPassword] = useState(randomPassword)
+    const [busy, setBusy] = useState(false)
+    const [done, setDone] = useState(false)
+    const [error, setError] = useState('')
+
+    const submit = async (e) => {
+        e.preventDefault()
+        setBusy(true)
+        setError('')
+        try {
+            await api.put(`/sales/clients/${client._id}/password`, { password })
+            setDone(true)
+        } catch (err) {
+            setError(errorText(err))
+        }
+        setBusy(false)
+    }
+
+    return (
+        <Modal title="Reset owner password" note={`${client.restaurantName} · ${client.email}`} onClose={onClose}>
+            {done ? (
+                <p>Password changed. Give it to the shop owner now, it is not shown again: <strong className="console-mono">{password}</strong></p>
+            ) : (
+                <form onSubmit={submit}>
+                    <FieldGrid fields={[['password', 'New password', { minLength: 6, required: true, wide: true }]]} values={{ password }} onChange={(_, value) => setPassword(value)} />
+                    {error && <div className="hq-error-banner" style={{ marginTop: '1rem' }}>{error}</div>}
+                    <div className="hq-modal-footer" style={{ marginTop: '1.5rem' }}>
+                        <button type="submit" className="hq-btn hq-btn-prime" disabled={busy}>{busy ? 'Saving...' : 'Reset password'}</button>
+                    </div>
+                </form>
+            )}
+        </Modal>
+    )
+}
+
+export function SalesNewAccount() {
+    const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
+    const back = () => navigate('/sales-hq/accounts')
+
+    return (
+        <Shell>
+            <AccountForm
+                emailOnly
+                initialType={searchParams.get('type')}
+                onCreate={async (type, body) => (await api.post('/sales/clients', { ...body, type })).data.data}
+                onDone={back}
+                onCancel={back}
+            />
+        </Shell>
+    )
+}
+
 export default function SalesBackoffice() {
+    const navigate = useNavigate()
     const [data, setData] = useState(null)
     const [error, setError] = useState('')
     const [modal, setModal] = useState(null)
@@ -201,7 +253,7 @@ export default function SalesBackoffice() {
         load()
     }
 
-    const newAccount = (type) => setModal({ kind: 'create', type })
+    const newAccount = (type) => navigate(`/sales-hq/new?type=${type}`)
 
     return (
         <Shell>
@@ -220,25 +272,16 @@ export default function SalesBackoffice() {
                 <button type="button" className="hq-act-btn hq-btn-renew" onClick={() => setModal({ kind: 'renew', client: c })}>Renew</button>
                 <button type="button" className="hq-act-btn hq-btn-outline" onClick={() => setModal({ kind: 'date', client: c })}>Change date</button>
                 {c.licenseType === 'prime' && <button type="button" className="hq-act-btn hq-btn-prime" onClick={() => setModal({ kind: 'license', client: c })}>Offline license</button>}
+                <button type="button" className="hq-act-btn hq-btn-outline" onClick={() => setModal({ kind: 'password', client: c })}>Reset password</button>
                 <button type="button" className="hq-act-btn hq-btn-delete" onClick={() => setModal({ kind: 'delete', client: c })}>Delete</button>
             </>} />
 
-            {modal?.kind === 'create' && (
-                <FormModal
-                    title={modal.type === 'prime' ? 'New Onprime (offline) account' : 'New Cloud account'}
-                    fields={CREATE_FIELDS}
-                    initial={{ validity: 'year', appLayout: 'restaurant', totalAmount: '', advanceAmount: '', wages: '', maxEmployees: 3, maxDevices: 3 }}
-                    submitLabel="Create account"
-                    onClose={close}
-                    onSubmit={values => saved(api.post('/sales/clients', { ...values, type: modal.type }))}
-                />
-            )}
             {modal?.kind === 'edit' && (
                 <FormModal
                     title="Edit account"
                     note={modal.client.restaurantName}
                     fields={EDIT_FIELDS}
-                    initial={{ ...modal.client, appLayout: modal.client.appLayout || 'restaurant' }}
+                    initial={{ ...modal.client, preferredPosMode: modal.client.preferredPosMode || 'restaurant', allPosLayouts: String(!!modal.client.allPosLayouts) }}
                     submitLabel="Save"
                     onClose={close}
                     onSubmit={values => saved(api.put(`/sales/clients/${modal.client._id}`, values))}
@@ -267,6 +310,7 @@ export default function SalesBackoffice() {
                         change === 'date' ? { expiresOn } : { addDays: change }))}
                 />
             )}
+            {modal?.kind === 'password' && <PasswordModal client={modal.client} onClose={close} />}
             {modal?.kind === 'delete' && <DeleteModal client={modal.client} onClose={close} onConfirm={() => saved(api.delete(`/sales/clients/${modal.client._id}`))} />}
             {modal?.kind === 'license' && <LicenseModal client={modal.client} onDone={load} onClose={close} />}
         </Shell>

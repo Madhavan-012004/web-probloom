@@ -9,8 +9,6 @@ import { getShopRecencyStatus } from '../utils/shopRecencyUtils.js';
 import { DAYS_OF_WEEK, enrichCustomersWithDays, filterCustomersByDay } from '../utils/customerDayUtils.js';
 import { getDeviceTimestampPayload } from '../utils/deviceTimeUtils.js';
 
-// ── Default locations if none configured ────────────────────────────────────
-const LS_LOCATIONS_KEY = 'linePOSLocations';
 const LS_VIEW_KEY = 'linePosView';
 
 export function getLinePOSLocations() {
@@ -18,11 +16,7 @@ export function getLinePOSLocations() {
         const vehicleLocs = getVehicleLocations();
         return Array.from(new Set(['All', ...vehicleLocs]));
     } catch (_) { }
-    return ['All', 'Godown', 'Vehicle 1', 'Vehicle 2'];
-}
-
-export function setLinePOSLocations(locs) {
-    localStorage.setItem(LS_LOCATIONS_KEY, JSON.stringify(locs.filter(l => l !== 'All')));
+    return ['All', 'Godown'];
 }
 
 export function getLinePOSView() {

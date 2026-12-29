@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useRef, useState, useEffect, useCallback } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import api from '../api/client.js'
+import { POS_TYPES } from '../utils/posTypes.js'
+import { formatMoney } from './SalesShared.jsx'
+import { balanceDue, splitCollected } from '../console/data.js'
 import emailjs from '@emailjs/browser'
-import { useAuth } from '../context/AuthContext.jsx'
-import { useTheme } from '../context/ThemeContext.jsx'
-import { getTenantDeviceLimit, setTenantDeviceLimit } from '../utils/deviceHelper.js'
+import { setTenantDeviceLimit } from '../utils/deviceHelper.js'
 import './MasterBackoffice.css'
 import jsPDF from 'jspdf';
 
@@ -179,14 +180,14 @@ export function OfflineLicenseGenerator({ clientOverride = null, refreshList = n
             {(open || clientOverride) && (
                 <div className="hq-offline-body">
                     {clientOverride && (
-                        <div style={{ marginBottom: '1rem', padding: '0.75rem', background: 'rgba(16, 185, 129, 0.1)', borderRadius: '8px', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-                            <p style={{ margin: 0, fontSize: '0.9rem' }}>
-                                This license will be provisioned for <strong>{clientOverride.restaurantName}</strong> and emailed to <strong>{clientOverride.email}</strong>.
+                        <div className="console-note">
+                            <p style={{ margin: 0 }}>
+                                This license will be issued for <strong>{clientOverride.restaurantName}</strong> and emailed to <strong>{clientOverride.email}</strong>.
                             </p>
                         </div>
                     )}
                     <div>
-                        <label className="hq-offline-label">Step 1 — Upload machine.req</label>
+                        <label className="hq-offline-label">Step 1: upload machine.req</label>
                         <input id="offline-req-input" type="file" accept=".req,.json" onChange={handleReqFile} className="hq-offline-input" />
                         {reqData && (
                             <div className="hq-offline-success">
@@ -196,7 +197,7 @@ export function OfflineLicenseGenerator({ clientOverride = null, refreshList = n
                     </div>
 
                     <div>
-                        <label className="hq-offline-label">Step 2 — License Expiry Date</label>
+                        <label className="hq-offline-label">Step 2: license end date</label>
                         <input id="offline-expiry-input" type="date" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} className="hq-offline-input" />
                     </div>
 
@@ -213,7 +214,7 @@ export function OfflineLicenseGenerator({ clientOverride = null, refreshList = n
                             disabled={generating || !reqData}
                             className="hq-offline-btn"
                         >
-                            {generating ? 'Signing & Generating...' : <>{Icons.Download} Generate & Dispatch license.lic</>}
+                            {generating ? 'Generating...' : <>{Icons.Download} Generate and email license</>}
                         </button>
                     </div>
                 </div>
@@ -261,19 +262,19 @@ function setTenantStaffLimit(identifier, limit) {
 }
 
 function ClientDetailsModal({ client, onClose, onRefresh }) {
-    const storedLimits = getTenantStaffLimits()
-    // The server's figure wins: a sales person may have changed it since this browser saved one
-    const initialStaffLimit = client.maxEmployees || storedLimits[client.email] || storedLimits[client._id] || 3
-    const initialDeviceLimit = client.maxDevices || getTenantDeviceLimit(client)
-
-    const [formData, setFormData] = useState({
-        advanceAmount: client.advanceAmount || 0,
-        amountPaid: client.amountPaid || 0,
+    // Only what the server holds: a tenant with no limit must not be given one just by saving
+    const [initialData] = useState(() => ({
+        collected: (client.advanceAmount || 0) + (client.amountPaid || 0),
         totalAmount: client.totalAmount || 0,
-        appLayout: client.appLayout || 'restaurant', // default
-        maxEmployees: initialStaffLimit,
-        maxDevices: initialDeviceLimit
-    })
+        preferredPosMode: client.preferredPosMode || 'restaurant',
+        allPosLayouts: String(client.allPosLayouts) === 'true' ? 'true' : 'false',
+        maxEmployees: client.maxEmployees || '',
+        maxDevices: client.maxDevices || '',
+        gstNumber: client.gstNumber || '',
+        address: client.address || ''
+    }))
+    const savedData = useRef(initialData)
+    const [formData, setFormData] = useState(initialData)
     const [loading, setLoading] = useState(false)
     const [msg, setMsg] = useState('')
 
@@ -293,18 +294,15 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
             return;
         }
         const pwd = newPassword.trim();
+        try {
+            await api.put(`/master/clients/${client._id || client.id}`, { tempPassword: pwd, password: pwd });
+        } catch (err) {
+            setPasswordResetSuccess(err.response?.data?.message || 'Could not reset the password. It is unchanged.');
+            return;
+        }
         if (client.email) setStoredTenantPassword(client.email, pwd);
         if (client._id) setStoredTenantPassword(client._id, pwd);
         if (client.id) setStoredTenantPassword(client.id, pwd);
-
-        const clientId = client._id || client.id;
-        if (clientId) {
-            try {
-                await api.put(`/master/clients/${clientId}`, { tempPassword: pwd, password: pwd });
-            } catch (err) {
-                console.warn('API update failed, password stored locally:', err);
-            }
-        }
         client.tempPassword = pwd;
         setNewPassword('');
         setShowPassword(true);
@@ -332,7 +330,7 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
         const { name, value } = e.target;
         setFormData(prev => ({
             ...prev,
-            [name]: name === 'appLayout' ? value : Number(value)
+            [name]: value === '' || ['preferredPosMode', 'allPosLayouts', 'gstNumber', 'address'].includes(name) ? value : Number(value)
         }))
     }
 
@@ -340,41 +338,39 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
         setLoading(true)
         setMsg('')
         try {
-            // Save local staff limit persistently
-            const limits = getTenantStaffLimits()
-            if (client.email) limits[client.email] = Number(formData.maxEmployees) || 3
-            if (client._id) limits[client._id] = Number(formData.maxEmployees) || 3
-            if (client.id) limits[client.id] = Number(formData.maxEmployees) || 3
-            localStorage.setItem('probloom_tenant_staff_limits', JSON.stringify(limits))
-
-            // Save local device limit persistently
-            if (client.email) setTenantDeviceLimit(client.email, formData.maxDevices)
-            if (client._id) setTenantDeviceLimit(client._id, formData.maxDevices)
-            if (client.id) setTenantDeviceLimit(client.id, formData.maxDevices)
+            // Save local staff and device limits persistently, when one is set
+            if (formData.maxEmployees) {
+                [client.email, client._id, client.id].filter(Boolean).forEach(key => setTenantStaffLimit(key, formData.maxEmployees))
+            }
+            if (formData.maxDevices) {
+                [client.email, client._id, client.id].filter(Boolean).forEach(key => setTenantDeviceLimit(key, formData.maxDevices))
+            }
 
             const clientId = client._id || client.id
-            // Persist updated client fields into local HQ cache
+            // Send only what was edited, so saving never rewrites the rest of the account
+            const { collected, ...body } = Object.fromEntries(Object.entries(formData).filter(([key, value]) => value !== savedData.current[key]));
+            // A cleared amount means zero
+            if (body.totalAmount === '') body.totalAmount = 0;
+            if (collected !== undefined) Object.assign(body, splitCollected(Number(collected || 0), client.advanceAmount || 0));
+            const res = await api.put(`/master/clients/${clientId}`, body);
+            if (res.data?.success === false) throw new Error('Cannot reach the server.');
+            savedData.current = formData;
+            Object.assign(client, body);
+
+            // Persist the saved fields into the local HQ cache
             try {
                 const raw = localStorage.getItem('probloom_hq_clients_cache');
                 const list = raw ? JSON.parse(raw) : [];
                 if (Array.isArray(list)) {
                     const updatedList = list.map(c =>
                         String(c._id || c.id) === String(clientId)
-                            ? { ...c, ...formData, appLayout: formData.appLayout }
+                            ? { ...c, ...body }
                             : c
                     );
                     localStorage.setItem('probloom_hq_clients_cache', JSON.stringify(updatedList));
                 }
             } catch (_) { }
-
-            if (clientId) {
-                try {
-                    await api.put(`/master/clients/${clientId}`, formData);
-                } catch (apiErr) {
-                    console.warn('Backend API update returned error, saved locally:', apiErr)
-                }
-            }
-            setMsg('✓ Details, Staff & Device Limits updated successfully.')
+            setMsg('✓ Saved on the server.')
             if (onRefresh) onRefresh()
         } catch (err) {
             setMsg('Error saving details: ' + (err.response?.data?.message || err.message))
@@ -386,6 +382,8 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
 
     const handleGenerateInvoice = () => {
         try {
+            const total = Number(formData.totalAmount || 0)
+            const collected = Number(formData.collected || 0)
             const doc = new jsPDF()
             doc.setFontSize(22)
             doc.text("INVOICE", 105, 20, { align: "center" })
@@ -407,26 +405,22 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
             y += 10
 
             doc.text("ProBloom Software License (1 Year)", 20, y)
-            doc.text(`$${formData.totalAmount.toFixed(2)}`, 160, y)
+            doc.text(`Rs. ${total.toFixed(2)}`, 160, y)
 
             y += 20
             doc.line(20, y, 190, y)
             y += 10
 
             doc.text("Closing Amount:", 120, y)
-            doc.text(`$${formData.totalAmount.toFixed(2)}`, 160, y)
+            doc.text(`Rs. ${total.toFixed(2)}`, 160, y)
             y += 10
-            doc.text("Advance Paid:", 120, y)
-            doc.text(`$${formData.advanceAmount.toFixed(2)}`, 160, y)
-            y += 10
-            doc.text("Amount Paid:", 120, y)
-            doc.text(`$${formData.amountPaid.toFixed(2)}`, 160, y)
+            doc.text("Amount Collected:", 120, y)
+            doc.text(`Rs. ${collected.toFixed(2)}`, 160, y)
             y += 10
 
-            const due = formData.totalAmount - formData.advanceAmount - formData.amountPaid
             doc.setFont(undefined, 'bold')
             doc.text("Balance Due:", 120, y)
-            doc.text(`$${due.toFixed(2)}`, 160, y)
+            doc.text(`Rs. ${balanceDue(total, collected).toFixed(2)}`, 160, y)
 
             // Save PDF
             doc.save(`Invoice_${client.restaurantName?.replace(/\s+/g, '_') || 'Tenant'}.pdf`)
@@ -440,29 +434,29 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
         <div className="hq-modal-overlay" onClick={onClose}>
             <div className="hq-modal hq-modal-xl" onClick={e => e.stopPropagation()}>
                 <div className="hq-modal-header border-bottom">
-                    <h3 className="hq-modal-title"><span>{Icons.Eye} Tenant Details & Billing</span></h3>
+                    <h3 className="hq-modal-title"><span>{Icons.Eye} Account details</span></h3>
                 </div>
-                <div className="hq-modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                <div className="hq-modal-body">
                     <div className="hq-details-grid">
                         <div className="hq-detail-item">
-                            <label>Restaurant Name</label>
+                            <label>Shop name</label>
                             <p>{client.restaurantName || '—'}</p>
                         </div>
                         <div className="hq-detail-item">
-                            <label>Owner Name</label>
+                            <label>Owner</label>
                             <p>{client.name || '—'}</p>
                         </div>
                         <div className="hq-detail-item">
-                            <label>Email Address</label>
+                            <label>Email</label>
                             <p>{client.email || '—'}</p>
                         </div>
                         <div className="hq-detail-item">
-                            <label>Phone Number</label>
+                            <label>Phone</label>
                             <p>{client.phone || '—'}</p>
                         </div>
                         <div className="hq-detail-item">
-                            <label>License Type</label>
-                            <p style={{ textTransform: 'capitalize' }}>{client.licenseType || '—'}</p>
+                            <label>Type</label>
+                            <p>{client.licenseType === 'prime' ? 'Onprime' : 'Cloud'}</p>
                         </div>
                         <div className="hq-detail-item">
                             <label>Status</label>
@@ -470,130 +464,108 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
                         </div>
                     </div>
 
-                    <h4 style={{ marginTop: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>{Icons.Lock}</span> Security & Vault Credentials
-                    </h4>
+                    <h4 className="console-section">Password</h4>
 
-                    <div className="hq-details-grid" style={{ marginTop: '15px' }}>
-                        <div className="hq-detail-item" style={{ gridColumn: '1 / -1' }}>
-                            <label>Current Vault Password</label>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '6px' }}>
+                    <div className="hq-details-grid">
+                        <div className="hq-detail-item console-wide">
+                            <label>Current password</label>
+                            <div className="console-row">
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     readOnly
-                                    value={currentVaultPassword || (showPassword ? "No Password Set" : "••••••••")}
-                                    className="hq-input"
-                                    style={{ flex: 1, padding: '8px 12px', background: 'var(--hq-surface)', color: showPassword && currentVaultPassword ? '#34d399' : '#94a3b8', border: '1px solid rgba(16, 185, 129, 0.3)', borderRadius: '6px', fontFamily: 'monospace', fontSize: '1rem', fontWeight: '600' }}
+                                    value={currentVaultPassword || (showPassword ? "No password saved" : "••••••••")}
+                                    className="console-mono"
                                 />
-                                <button
-                                    type="button"
-                                    className="hq-btn hq-btn-outline"
-                                    onClick={() => setShowPassword(s => !s)}
-                                    title={showPassword ? "Hide Password" : "View Password"}
-                                    style={{ padding: '8px 14px', minWidth: '85px', justifyContent: 'center' }}
-                                >
-                                    {showPassword ? '🙈 Hide' : '👁️ View'}
+                                <button type="button" className="hq-btn hq-btn-outline" onClick={() => setShowPassword(s => !s)}>
+                                    {showPassword ? 'Hide' : 'View'}
                                 </button>
-                                <button
-                                    type="button"
-                                    className="hq-btn hq-btn-outline"
-                                    onClick={copyCurrentPassword}
-                                    title="Copy Password"
-                                    style={{ padding: '8px 14px', minWidth: '85px', justifyContent: 'center' }}
-                                >
-                                    {copiedPassword ? <span style={{ color: '#10b981' }}>✓ Copied</span> : <>{Icons.Copy} Copy</>}
+                                <button type="button" className="hq-btn hq-btn-outline" onClick={copyCurrentPassword}>
+                                    {copiedPassword ? 'Copied' : <>{Icons.Copy} Copy</>}
                                 </button>
                             </div>
+                            <p className="hq-text-muted">Last password set from this computer. It does not change when the owner resets it by email.</p>
                         </div>
 
-                        <div className="hq-detail-item" style={{ gridColumn: '1 / -1', background: 'rgba(15, 23, 42, 0.6)', padding: '12px 16px', borderRadius: '10px', border: '1px solid rgba(255, 255, 255, 0.1)', marginTop: '4px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                <label style={{ color: '#e2e8f0', fontWeight: '600', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '6px', margin: 0 }}>
-                                    {Icons.Key} Reset Tenant Password
-                                </label>
-                                <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Set new password or generate vault key</span>
-                            </div>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                        <div className="hq-detail-item console-wide">
+                            <label>Set a new password</label>
+                            <div className="console-row">
                                 <input
                                     type="text"
-                                    placeholder="New password (e.g. Pr0b#89x)"
+                                    placeholder="New password"
                                     value={newPassword}
                                     onChange={e => setNewPassword(e.target.value)}
-                                    className="hq-input"
-                                    style={{ flex: 1, padding: '7px 12px', background: 'rgba(0,0,0,0.3)', color: '#fff', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '6px', fontFamily: 'monospace', fontSize: '0.9rem' }}
+                                    className="console-mono"
                                 />
-                                <button
-                                    type="button"
-                                    className="hq-btn hq-btn-outline"
-                                    onClick={generateRandomPassword}
-                                    title="Generate Random Password"
-                                    style={{ padding: '7px 12px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                                >
-                                    🎲 Random
+                                <button type="button" className="hq-btn hq-btn-outline" onClick={generateRandomPassword}>
+                                    Random
                                 </button>
-                                <button
-                                    type="button"
-                                    className="hq-btn hq-btn-prime"
-                                    onClick={handleResetPassword}
-                                    disabled={!newPassword.trim()}
-                                    style={{ padding: '7px 14px', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
-                                >
-                                    ⚡ Reset
+                                <button type="button" className="hq-btn hq-btn-prime" onClick={handleResetPassword} disabled={!newPassword.trim()}>
+                                    Reset password
                                 </button>
                             </div>
                             {passwordResetSuccess && (
-                                <p style={{ color: passwordResetSuccess.includes('✓') ? '#34d399' : '#f87171', fontSize: '0.82rem', marginTop: '6px', marginBottom: 0, fontWeight: '500' }}>
-                                    {passwordResetSuccess}
-                                </p>
+                                <p className={passwordResetSuccess.includes('✓') ? 'console-ok' : 'console-bad'}>{passwordResetSuccess}</p>
                             )}
                         </div>
                     </div>
 
-                    <h4 style={{ marginTop: '20px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '10px' }}>License Configuration & Billing</h4>
+                    <h4 className="console-section">Limits and billing</h4>
 
-                    <div className="hq-details-grid" style={{ marginTop: '15px' }}>
+                    <div className="hq-details-grid">
                         <div className="hq-detail-item">
-                            <label>App Layout (Theme)</label>
-                            <select name="appLayout" value={formData.appLayout} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }}>
-                                <option value="restaurant" style={{ background: '#09090b', color: 'white' }}>Restaurant / QSR</option>
-                                <option value="supermarket" style={{ background: '#09090b', color: 'white' }}>Supermarket POS</option>
-                                <option value="tailor" style={{ background: '#09090b', color: 'white' }}>Tailor / Clothing</option>
-                                <option value="poultry" style={{ background: '#09090b', color: 'white' }}>Poultry POS</option>
+                            <label>Shop type (POS)</label>
+                            <select name="preferredPosMode" value={formData.preferredPosMode} onChange={handleChange}>
+                                {POS_TYPES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                             </select>
                         </div>
                         <div className="hq-detail-item">
-                            <label>Max Staff / Biller Limit</label>
-                            <input type="number" min="1" max="100" name="maxEmployees" value={formData.maxEmployees} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
+                            <label>All POS layouts</label>
+                            <select name="allPosLayouts" value={formData.allPosLayouts} onChange={handleChange}>
+                                <option value="false">Off: only this shop type</option>
+                                <option value="true">On: shop can switch layouts</option>
+                            </select>
                         </div>
                         <div className="hq-detail-item">
-                            <label>Max Connected Devices Limit</label>
-                            <input type="number" min="1" max="100" name="maxDevices" value={formData.maxDevices} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
+                            <label>Staff limit</label>
+                            <input type="number" min="1" max="100" name="maxEmployees" placeholder="No limit" value={formData.maxEmployees} onChange={handleChange} />
                         </div>
                         <div className="hq-detail-item">
-                            <label>Closing Amount</label>
-                            <input type="number" name="totalAmount" value={formData.totalAmount} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
+                            <label>Device limit</label>
+                            <input type="number" min="1" max="100" name="maxDevices" placeholder="No limit" value={formData.maxDevices} onChange={handleChange} />
                         </div>
                         <div className="hq-detail-item">
-                            <label>Advance Amount</label>
-                            <input type="number" name="advanceAmount" value={formData.advanceAmount} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
+                            <label>Closing amount</label>
+                            <input type="number" min="0" name="totalAmount" value={formData.totalAmount} onChange={handleChange} />
                         </div>
                         <div className="hq-detail-item">
-                            <label>Amount Paid</label>
-                            <input type="number" name="amountPaid" value={formData.amountPaid} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '8px', background: 'var(--hq-surface)', color: 'white', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }} />
+                            <label>Collected so far</label>
+                            <input type="number" min="0" name="collected" value={formData.collected} onChange={handleChange} />
+                        </div>
+                        <div className="hq-detail-item">
+                            <label>Balance due</label>
+                            <input type="text" readOnly value={formatMoney(balanceDue(Number(formData.totalAmount || 0), Number(formData.collected || 0)))} />
+                        </div>
+                        <div className="hq-detail-item">
+                            <label>GSTIN</label>
+                            <input type="text" maxLength="15" name="gstNumber" value={formData.gstNumber} onChange={handleChange} />
+                        </div>
+                        <div className="hq-detail-item console-wide">
+                            <label>Address</label>
+                            <input type="text" maxLength="255" name="address" value={formData.address} onChange={handleChange} />
                         </div>
                     </div>
-                    {msg && <p style={{ color: msg.includes('Error') ? '#ff4d4d' : '#00e676', marginTop: '10px' }}>{msg}</p>}
+                    {msg && <p className={msg.includes('Error') ? 'console-bad' : 'console-ok'}>{msg}</p>}
 
-                    <div className="hq-modal-footer" style={{ marginTop: '20px', display: 'flex', justifyContent: 'space-between' }}>
+                    <div className="hq-modal-footer spread">
                         <div>
                             <button className="hq-btn hq-btn-glow hq-btn-digital" onClick={handleGenerateInvoice}>
-                                {Icons.Download} Generate Invoice
+                                {Icons.Download} Invoice PDF
                             </button>
                         </div>
-                        <div style={{ display: 'flex', gap: '10px' }}>
+                        <div className="console-row">
                             <button className="hq-btn hq-btn-outline" onClick={onClose}>Close</button>
                             <button className="hq-btn hq-btn-prime" onClick={handleSave} disabled={loading}>
-                                {loading ? 'Saving...' : 'Update Details'}
+                                {loading ? 'Saving...' : 'Save changes'}
                             </button>
                         </div>
                     </div>
@@ -605,8 +577,6 @@ function ClientDetailsModal({ client, onClose, onRefresh }) {
 
 
 export default function MasterBackoffice() {
-    const { user, logout } = useAuth()
-    const { theme, toggleTheme } = useTheme()
     const navigate = useNavigate()
     const location = useLocation()
 
@@ -623,7 +593,7 @@ export default function MasterBackoffice() {
 
     useEffect(() => {
         if (location.state?.newClientSuccess) {
-            setToast('✓ Tenant successfully deployed onto cluster!')
+            setToast('Account created.')
             if (location.state.offlineClient) {
                 setModal({ type: 'offline-gen', client: location.state.offlineClient })
             }
@@ -716,9 +686,9 @@ export default function MasterBackoffice() {
             setClients(filtered);
             setStats(computeLocalStats(cached));
             if (cached.length > 0) {
-                notify('Loaded cached cluster users (offline/local mode).')
+                notify('Server not reachable. Showing the last saved list.')
             } else {
-                notify('Failed to locate nodes in the cluster.')
+                notify('Could not load accounts.')
             }
         } finally {
             setLoading(false)
@@ -734,7 +704,7 @@ export default function MasterBackoffice() {
         setActionLoading(client._id + '_renew')
         try {
             const res = await api.put(`/master/clients/${client._id}/renew`)
-            notify(`✓ Pipeline extended until ${formatDate(res.data.data?.newExpiry)}`)
+            notify(`Renewed until ${formatDate(res.data.data?.newExpiry)}`)
             fetchClients()
             if (client.licenseType === 'prime') {
                 // The installed license still carries the old expiry
@@ -748,7 +718,7 @@ export default function MasterBackoffice() {
     }
 
     const handleToggleStatus = async (client) => {
-        if (!window.confirm(`${client.isActive ? 'Suspend' : 'Reactivate'} network access for ${client.restaurantName}?`)) return
+        if (!window.confirm(`${client.isActive ? 'Suspend' : 'Reactivate'} sign-in for ${client.restaurantName}?`)) return
         setActionLoading(client._id + '_status')
         try {
             const res = await api.put(`/master/clients/${client._id}/toggle-status`)
@@ -762,70 +732,47 @@ export default function MasterBackoffice() {
     }
 
     const handleDelete = async (client) => {
-        if (!window.confirm(`⚠ DESTROY ${client.restaurantName}? All tenant data will be permanently wiped from the ProBloom cluster. Continue?`)) return
+        if (!window.confirm(`Permanently delete ${client.restaurantName}? All of this account's data will be erased. This cannot be undone.`)) return
+        // Asked twice: the erase takes the shop's bills, menu, stock and staff with it
+        if (!window.confirm(`Are you sure? ${client.restaurantName} and all its bills, menu, stock and staff will be gone for good.`)) return
         try {
-            await api.delete(`/master/clients/${client._id}`)
-            notify('Tenant annihilated permanently.')
+            const res = await api.delete(`/master/clients/${client._id}`)
+            if (res.data?.success === false) throw new Error('Cannot reach the server.')
+            notify('Account deleted.')
             fetchClients()
         } catch (err) {
-            notify('Eradication failed.')
+            notify(err.response?.data?.message ? `Delete failed. ${err.response.data.message}` : 'Delete failed.')
         }
     }
 
     // handleAddSuccess removed (moved to route transition)
 
     return (
-        <div className="hq-layout hq-accounts">
-            <div className="hq-ambient-glow hq-ambient-1"></div>
-            <div className="hq-ambient-glow hq-ambient-2"></div>
-
-            {/* ── Top Navbar ── */}
-            <nav className="hq-navbar">
-                <div className="hq-brand">
-                    <div className="hq-logo-icon">{Icons.HQ}</div>
-                    <div className="hq-brand-text">
-                        <span className="hq-brand-title">ProBloom<span style={{ color: 'rgba(255,255,255,0.4)', fontWeight: '300' }}>HQ</span></span>
-                        <span className="hq-brand-subtitle">License Control Cluster</span>
-                    </div>
-                </div>
-                <div className="hq-nav-actions">
-                    <button className="hq-logout-icon-btn" onClick={toggleTheme} title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}>
-                        {theme === 'dark' ? Icons.Sun : Icons.Moon}
-                    </button>
-                    <div className="hq-admin-pill">
-                        <span className="hq-status-dot-active"></span>
-                        {user?.name || 'System Admin'}
-                    </div>
-                    <button className="hq-logout-icon-btn" onClick={logout} title="Sign Out">
-                        {Icons.LogOut}
-                    </button>
-                </div>
-            </nav>
-
+        <div className="hq-layout">
             <main className="hq-main">
                 {/* ── Control Bar ── */}
                 <div className="hq-control-bar">
                     <div className="hq-search-wrapper">
                         {Icons.Search}
-                        <input className="hq-search-input" placeholder="Query nodes by name, tenant, or email..." value={search} onChange={e => setSearch(e.target.value)} />
+                        <input className="hq-search-input" placeholder="Search by shop, owner or email" aria-label="Search accounts" value={search} onChange={e => setSearch(e.target.value)} />
                     </div>
                     <div className="hq-filters">
                         <select className="hq-select" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-                            <option value="all">Every State</option>
-                            <option value="active">Active State</option>
-                            <option value="expiring_soon">Expiring State</option>
-                            <option value="expired">Expired State</option>
+                            <option value="all">All states</option>
+                            <option value="active">Active</option>
+                            <option value="expiring_soon">Expiring soon</option>
+                            <option value="expired">Expired</option>
                         </select>
                         <select className="hq-select" value={typeFilter} onChange={e => setTypeFilter(e.target.value)}>
-                            <option value="all">Every Service</option>
-                            <option value="digital">Cloud Services</option>
-                            <option value="prime">Onprime Services</option>
+                            <option value="all">All types</option>
+                            <option value="digital">Cloud</option>
+                            <option value="prime">Onprime</option>
                         </select>
                         <button className="hq-btn hq-btn-glow hq-btn-digital" onClick={() => navigate('/probloom-hq/provision?type=digital')}>
-                            {Icons.Cloud} Provision Cloud
+                            {Icons.Cloud} New Cloud account
                         </button>
                         <button className="hq-btn hq-btn-glow hq-btn-prime" onClick={() => navigate('/probloom-hq/provision?type=prime')}>
-                            {Icons.Key} Provision Onprime
+                            {Icons.Key} New Onprime account
                         </button>
                     </div>
                 </div>
@@ -835,23 +782,23 @@ export default function MasterBackoffice() {
                     {loading ? (
                         <div className="hq-empty-state">
                             <div className="hq-spinner"></div>
-                            <p>Scanning cluster nodes...</p>
+                            <p>Loading accounts...</p>
                         </div>
                     ) : clients.length === 0 ? (
                         <div className="hq-empty-state">
                             <div className="hq-empty-icon">{Icons.Search}</div>
-                            <p>No matching tenants located within the ProBloom cluster.</p>
+                            <p>No accounts match.</p>
                         </div>
                     ) : (
                         <table className="hq-data-table">
                             <thead>
                                 <tr>
-                                    <th>Tenant / Origin</th>
-                                    <th>Service Type</th>
-                                    <th>Access State</th>
-                                    <th>Lease Timebox</th>
-                                    <th>Contact Routing</th>
-                                    <th className="text-right">Overrides</th>
+                                    <th>Account</th>
+                                    <th>Type</th>
+                                    <th>State</th>
+                                    <th>Valid till</th>
+                                    <th>Phone</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -868,20 +815,8 @@ export default function MasterBackoffice() {
                                                     <div className="hq-tenant-name">{c.restaurantName}</div>
                                                     <div className="hq-tenant-sub">{c.email}</div>
                                                     {c.salesPersonName && <div className="hq-tenant-sub">Sales: {c.salesPersonName}{c.trial ? ' · trial' : ''}{c.deletedAt ? ' · deleted by sales' : ''}</div>}
-                                                    <div style={{ marginTop: '3px', display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                                                        {(() => {
-                                                            const limits = getTenantStaffLimits();
-                                                            const staffLimit = c.maxEmployees || limits[c.email] || limits[c._id] || 3;
-                                                            const devLimit = c.maxDevices || getTenantDeviceLimit(c);
-                                                            const pwd = getEffectiveTenantPassword(c);
-                                                            return (
-                                                                <>
-                                                                    <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', background: 'rgba(255,255,255,0.08)', color: '#d4d4d8', fontWeight: '500' }}>👥 Max {staffLimit} Billers</span>
-                                                                    <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', background: 'rgba(59,130,246,0.15)', color: '#93c5fd', fontWeight: '500' }}>📱 Max {devLimit} Devices</span>
-                                                                    <span style={{ fontSize: '10px', padding: '1px 6px', borderRadius: '4px', background: 'rgba(16,185,129,0.15)', color: '#a7f3d0', fontWeight: '500', fontFamily: 'monospace' }} title="Vault Password">🔑 {pwd}</span>
-                                                                </>
-                                                            );
-                                                        })()}
+                                                    <div className="hq-tenant-sub">
+                                                        {c.maxEmployees ? `${c.maxEmployees} staff` : 'No staff limit'} · {c.maxDevices ? `${c.maxDevices} devices` : 'No device limit'}
                                                     </div>
                                                 </div>
                                             </td>
@@ -892,7 +827,7 @@ export default function MasterBackoffice() {
                                                     <div className="hq-expiry-date">{formatDate(c.subscription?.expiresAt)}</div>
                                                     {days !== null && (
                                                         <div className={daysCls}>
-                                                            {days < 0 ? `Terminated ${Math.abs(days)}d ago` : `T-minus ${days} days`}
+                                                            {days < 0 ? `Expired ${Math.abs(days)} days ago` : `${days} days left`}
                                                         </div>
                                                     )}
                                                 </div>
@@ -900,22 +835,22 @@ export default function MasterBackoffice() {
                                             <td><span className="hq-text-muted">{c.phone || '—'}</span></td>
                                             <td>
                                                 <div className="hq-action-stack">
-                                                    <button className="hq-act-btn hq-btn-renew" onClick={() => handleRenew(c)} disabled={actionLoading === c._id + '_renew'} title="Extend lease +1 Year">
-                                                        {actionLoading === c._id + '_renew' ? <span className="hq-spinner hq-spinner-sm" /> : Icons.Refresh} Extension
+                                                    <button className="hq-act-btn hq-btn-renew" onClick={() => handleRenew(c)} disabled={actionLoading === c._id + '_renew'} title="Add one year">
+                                                        {actionLoading === c._id + '_renew' ? <span className="hq-spinner hq-spinner-sm" /> : Icons.Refresh} Renew
                                                     </button>
                                                     {c.licenseType === 'prime' && (
-                                                        <button className="hq-act-btn hq-btn-prime" onClick={() => setModal({ type: 'offline-gen', client: c })} title="Generate Hardware-Bound Offline License">
-                                                            {Icons.Key} Offline Lic
+                                                        <button className="hq-act-btn hq-btn-prime" onClick={() => setModal({ type: 'offline-gen', client: c })} title="Generate offline license">
+                                                            {Icons.Key} License
                                                         </button>
                                                     )}
-                                                    <button className="hq-act-btn hq-btn-suspend" onClick={() => handleToggleStatus(c)} disabled={actionLoading === c._id + '_status'} title="Toggle network killswitch">
+                                                    <button className="hq-act-btn hq-btn-suspend" onClick={() => handleToggleStatus(c)} disabled={actionLoading === c._id + '_status'} title={c.isActive ? 'Stop sign-in' : 'Allow sign-in'}>
                                                         {actionLoading === c._id + '_status' ? <span className="hq-spinner hq-spinner-sm" /> : c.isActive ? Icons.Ban : Icons.CheckCircle}
-                                                        {c.isActive ? 'Kill' : 'Restore'}
+                                                        {c.isActive ? 'Suspend' : 'Restore'}
                                                     </button>
-                                                    <button className="hq-act-btn hq-btn-outline" onClick={() => setDetailsModal(c)} title="Seek Customer Details">
+                                                    <button className="hq-act-btn hq-btn-outline" onClick={() => setDetailsModal(c)} title="Details and billing">
                                                         {Icons.Eye} Details
                                                     </button>
-                                                    <button className="hq-act-btn hq-btn-delete" onClick={() => handleDelete(c)} title="Permanent Data Eradication">
+                                                    <button className="hq-act-btn hq-btn-delete" onClick={() => handleDelete(c)} title="Delete permanently" aria-label="Delete permanently">
                                                         {Icons.Trash}
                                                     </button>
                                                 </div>
@@ -927,10 +862,6 @@ export default function MasterBackoffice() {
                         </table>
                     )}
                 </div>
-
-                <div className="hq-footer-bar">
-                    <span className="hq-pulse-dot"></span> Cluster running normally • Tracking {clients.length} nodes
-                </div>
             </main>
 
             {/* ── Modals & Toasts ── */}
@@ -938,8 +869,8 @@ export default function MasterBackoffice() {
                 <div className="hq-modal-overlay" onClick={() => setModal(null)}>
                     <div className="hq-modal hq-modal-lg" onClick={e => e.stopPropagation()}>
                         <div className="hq-modal-header border-bottom">
-                            <h3 className="hq-modal-title"><span>{Icons.Key} Generate Offline License</span></h3>
-                            <p className="hq-text-muted">Target Customer: <strong>{modal.client.restaurantName}</strong></p>
+                            <h3 className="hq-modal-title"><span>{Icons.Key} Offline license</span></h3>
+                            <p className="hq-text-muted">Account: <strong>{modal.client.restaurantName}</strong></p>
                         </div>
                         <div className="hq-modal-body">
                             <OfflineLicenseGenerator clientOverride={modal.client} refreshList={fetchClients} />

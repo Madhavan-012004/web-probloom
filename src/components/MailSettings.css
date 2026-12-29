@@ -1,0 +1,18 @@
+.mail-card { padding: 24px; margin-bottom: 20px; }
+/* The settings panel stays light in both themes, so text here is always dark */
+.admin-content .mail-card .card-title { color: #1e293b; }
+.admin-content .mail-card .form-input { color: #0f172a; background: #fff; border: 1px solid #cbd5e1; padding: 11px 14px; }
+.admin-content .mail-card .form-input::placeholder { color: #94a3b8; }
+.admin-content .mail-card .btn-refresh:disabled, .admin-content .mail-card .btn-primary:disabled { opacity: 0.5; cursor: default; }
+.mail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mail-badge { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #e2e8f0; color: #475569; }
+.mail-badge.on { background: #dcfce7; color: #166534; }
+.mail-note { margin: 6px 0 18px; font-size: 13px; color: #64748b; }
+.mail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.mail-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+.mail-field > span { font-size: 13px; font-weight: 600; color: #475569; }
+.mail-field .form-input { width: 100%; box-sizing: border-box; }
+.mail-field textarea.form-input { resize: vertical; font-family: inherit; }
+.mail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.mail-test { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 20px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
+.mail-test .mail-field { flex: 1 1 240px; margin-bottom: 0; }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { activePosMode } from '../utils/posTypes.js'
 import api from '../api/client.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import { usePOSMode } from '../context/POSModeContext.jsx'
@@ -22,9 +23,6 @@ export default function LoginPage() {
 
     const [forgotPasswordMode, setForgotPasswordMode] = useState(false)
     const [forgotEmail, setForgotEmail] = useState('')
-    const [forgotOtp, setForgotOtp] = useState('')
-    const [forgotNewPassword, setForgotNewPassword] = useState('')
-    const [forgotStep, setForgotStep] = useState(1) // 1: Email, 2: OTP & Password
     const [licenseError, setLicenseError] = useState('')
 
     // Device limit management states
@@ -76,20 +74,9 @@ export default function LoginPage() {
         setError('')
         setLoading(true)
         try {
-            if (forgotStep === 1) {
-                const res = await api.post('/auth/forgot-password', { email: forgotEmail })
-                setForgotStep(2)
-                alert(res.data.message)
-            } else {
-                const res = await api.post('/auth/reset-password-otp', {
-                    email: forgotEmail,
-                    otp: forgotOtp,
-                    newPassword: forgotNewPassword
-                })
-                alert(res.data.message)
-                setForgotPasswordMode(false)
-                setForgotStep(1)
-            }
+            const res = await api.post('/auth/forgot-password', { email: forgotEmail })
+            alert(res.data.message)
+            setForgotPasswordMode(false)
         } catch (err) {
             setError(err.response?.data?.message || 'Action failed')
         } finally {
@@ -99,7 +86,7 @@ export default function LoginPage() {
 
     const finalizeLogin = (user, token) => {
         login(user, token)
-        setStoreMode(user.preferredPosMode || 'restaurant')
+        setStoreMode(activePosMode(user))
         if (user.isProBloomAdmin) {
             navigate('/probloom-hq')
         } else if (user.role === 'sales_person') {
@@ -208,46 +195,24 @@ export default function LoginPage() {
                                     placeholder="your-email@example.com"
                                     value={forgotEmail}
                                     onChange={e => setForgotEmail(e.target.value)}
-                                    disabled={forgotStep === 2}
                                     required
                                 />
                             </div>
 
-                            {forgotStep === 2 && (
-                                <>
-                                    <div className="login-field">
-                                        <label>Enter 6-Digit OTP</label>
-                                        <input
-                                            type="text"
-                                            placeholder="123456"
-                                            value={forgotOtp}
-                                            onChange={e => setForgotOtp(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-                                    <div className="login-field">
-                                        <label>New Password</label>
-                                        <input
-                                            type="password"
-                                            placeholder="••••••••"
-                                            value={forgotNewPassword}
-                                            onChange={e => setForgotNewPassword(e.target.value)}
-                                            required
-                                        />
-                                    </div>
-                                </>
-                            )}
+                            <p className="offline-prompt">
+                                We email you a link to set a new password. If nothing arrives, ask your shop owner,
+                                or ProBloom support if you are the owner.
+                            </p>
 
                             {error && <div className="login-error">⚠ {error}</div>}
 
                             <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                                 <button type="button" className="login-btn" style={{ background: 'var(--border)' }} onClick={() => {
                                     setForgotPasswordMode(false)
-                                    setForgotStep(1)
                                     setError('')
                                 }}>Cancel</button>
                                 <button type="submit" className="login-btn" disabled={loading}>
-                                    {loading ? 'Processing...' : forgotStep === 1 ? 'Send OTP' : 'Reset Password'}
+                                    {loading ? 'Sending...' : 'Send reset link'}
                                 </button>
                             </div>
                         </form>

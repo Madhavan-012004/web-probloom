@@ -1,4 +1,5 @@
 import { getUpiPayment, upiQrHtml } from '../utils/upiQr.js'
+import { activePosMode } from '../utils/posTypes.js'
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
@@ -1335,7 +1336,7 @@ export default function POSPage() {
                     <div style="border-top: 1px solid #000; border-bottom: 1px solid #000; margin: 4px 0; padding: 3px 0;">
                         <div style="display: flex; justify-content: space-between; font-size: 15px; padding: 0 10px; font-weight: normal;">
                             <span>${t('bill.bill_no', 'Bill No')}: <span>${orderNumber}</span></span>
-                            ${(!user?.preferredPosMode || user.preferredPosMode === 'restaurant') ? `<span>${t('bill.table_no', 'Table/Type')}: <span>${table}</span></span>` : ''}
+                            ${activePosMode(user) === 'restaurant' ? `<span>${t('bill.table_no', 'Table/Type')}: <span>${table}</span></span>` : ''}
                         </div>
                     </div>
                     <div class="center" style="font-size: 15px; font-weight: normal;">${t('bill.date', 'Date')}: ${formatDeviceDateTime(orderData)}</div>

@@ -1,4 +1,5 @@
 import React from 'react'
+import { POS_TYPES, pickPosMode } from '../utils/posTypes.js'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useStakeholder } from '../context/StakeholderContext.jsx'
@@ -279,7 +280,7 @@ export default function Layout() {
     const { user, logout, canAccess, attendance, checkIn, checkOut } = useAuth()
     const { accessibleRestaurants, selectedRestaurantId, selectRestaurant } = useStakeholder()
     const { theme, toggleTheme } = useTheme()
-    const { supermarketMode, toggleSupermarketMode, isClothing, isMarket, cycleMode, isPoultry, isLine, isRestaurant } = usePOSMode()
+    const { storeMode, setStoreMode, supermarketMode, toggleSupermarketMode, isClothing, isMarket, cycleMode, isPoultry, isLine, isRestaurant } = usePOSMode()
     const { itemNameLanguage, setItemNameLanguage } = useLanguage()
     const { t, i18n } = useTranslation()
     const navigate = useNavigate()
@@ -394,6 +395,23 @@ export default function Layout() {
 
                     {/* UPCOMING MAINTENANCE INTIMATION CHIP (Renders ONLY when maintenance is scheduled) */}
                     <UpcomingMaintenanceIntimation />
+
+                    {/* Only for shops the back office gave "All POS layouts" */}
+                    {user?.allPosLayouts && (
+                        <select
+                            className="header-pos-switch"
+                            aria-label="POS layout"
+                            title="POS layout"
+                            value={storeMode}
+                            onChange={e => {
+                                pickPosMode(user, e.target.value)
+                                setStoreMode(e.target.value)
+                                navigate('/pos')
+                            }}
+                        >
+                            {POS_TYPES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+                        </select>
+                    )}
 
                     {/* PREMIUM SEGMENTED LANGUAGE CONTROL */}
                     <div className="premium-lang-switcher" title={itemNameLanguage === 'ta' ? 'Names: English' : 'பெயர்: தமிழ்'}>

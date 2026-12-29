@@ -104,7 +104,7 @@ export default function SalesTeam() {
                     <div className="hq-empty-state"><p>{loading ? 'Loading...' : 'No sales logins yet.'}</p></div>
                 ) : (
                     <table className="hq-data-table">
-                        <thead><tr><th>Sales person</th><th>State</th><th>Accounts / limit</th><th>Cloud / Onprime</th><th>Licenses</th><th>Transactions</th><th>Money</th><th>Actions</th></tr></thead>
+                        <thead><tr><th>Sales person</th><th>State</th><th>Accounts / limit</th><th>Activity</th><th>Money</th><th>Actions</th></tr></thead>
                         <tbody>
                             {people.map(p => (
                                 <tr key={p._id} className={p.isActive ? '' : 'hq-row-suspended'}>
@@ -113,15 +113,19 @@ export default function SalesTeam() {
                                         <div className="hq-tenant-sub">{p.email}</div>
                                         {p.phone && <div className="hq-tenant-sub">{p.phone}</div>}
                                     </td>
-                                    <td>{p.isActive ? 'Active' : 'Suspended'}</td>
-                                    <td>{p.stats.clients} / {p.stats.clientLimit}</td>
-                                    <td>{p.stats.cloud} / {p.stats.onprime}</td>
-                                    <td>{p.stats.licenses}</td>
-                                    <td>{p.stats.transactions}</td>
+                                    <td><span className={`hq-badge ${p.isActive ? 'hq-badge-active' : ''}`}>{p.isActive ? 'Active' : 'Suspended'}</span></td>
                                     <td>
+                                        <div>{p.stats.clients} / {p.stats.clientLimit}</div>
+                                        <div className="hq-tenant-sub">{p.stats.cloud} cloud · {p.stats.onprime} onprime</div>
+                                    </td>
+                                    <td>
+                                        <div>{p.stats.licenses} license(s)</div>
+                                        <div className="hq-tenant-sub">{p.stats.transactions} transaction(s)</div>
+                                    </td>
+                                    <td className="console-nowrap">
                                         <div>Closing {formatMoney(p.stats.totalAmount)}</div>
                                         <div className="hq-tenant-sub">Received {formatMoney(p.stats.received)}</div>
-                                        <div className="hq-tenant-sub">Wages {formatMoney(p.stats.wages)}</div>
+                                        <div className="hq-tenant-sub">Balance due {formatMoney(p.stats.balanceDue ?? Math.max(0, p.stats.totalAmount - p.stats.received))}</div>
                                     </td>
                                     <td>
                                         <div className="hq-action-stack">

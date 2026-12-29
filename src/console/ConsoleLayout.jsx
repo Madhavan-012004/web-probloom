@@ -40,7 +40,7 @@ export default function ConsoleLayout({ scope }) {
     const base = scope === 'hq' ? '/probloom-hq' : '/sales-hq'
     const all = PAGES[scope].flatMap(([, items]) => items)
     const current = pathname.slice(base.length).replace(/^\//, '').split('/')[0]
-    const [, title, subtitle] = all.find(([path]) => path === current) || [current, 'Provision', 'Set up a new tenant']
+    const [, title, subtitle] = all.find(([path]) => path === current) || [current, 'New account', 'Create a Cloud or Onprime account']
 
     return (
         <div className="console">

@@ -37,10 +37,10 @@ export function FieldGrid({ fields, values, onChange }) {
     return (
         <div className="hq-input-grid">
             {fields.map(([name, label, props = {}]) => {
-                const { options, ...input } = props
+                const { options, wide, ...input } = props
                 const id = `sales-field-${name}`
                 return (
-                    <div className="hq-input-group" key={name}>
+                    <div className={`hq-input-group ${wide ? 'console-wide' : ''}`} key={name}>
                         <label htmlFor={id}>{label}</label>
                         {options ? (
                             <select id={id} value={values[name] ?? ''} onChange={e => onChange(name, e.target.value)}>
@@ -89,12 +89,12 @@ export function ClientTable({ clients, actions }) {
                             </td>
                             <td><AccessBadge client={c} /></td>
                             <td>{formatDate(c.expiresAt)}</td>
-                            <td>
+                            <td className="console-nowrap">
                                 <div>Closing {formatMoney(c.totalAmount)}</div>
                                 <div className="hq-tenant-sub">Received {formatMoney((c.advanceAmount || 0) + (c.amountPaid || 0))}</div>
-                                <div className="hq-tenant-sub">Wages {formatMoney(c.wages)}</div>
+                                <div className="hq-tenant-sub">Balance due {formatMoney(Math.max(0, (c.totalAmount || 0) - (c.advanceAmount || 0) - (c.amountPaid || 0)))}</div>
                             </td>
-                            <td>
+                            <td className="console-nowrap">
                                 <div className="hq-tenant-sub">{c.staffCount} / {c.maxEmployees ?? '∞'} staff</div>
                                 <div className="hq-tenant-sub">{c.deviceCount} / {c.maxDevices ?? '∞'} devices</div>
                             </td>

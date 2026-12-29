@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { activePosMode } from './utils/posTypes.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext.jsx'
 import { MaintenanceProvider } from './context/MaintenanceContext.jsx'
@@ -42,7 +43,7 @@ import ProBloomProvisionClient from './pages/ProBloomProvisionClient.jsx'
 import WaitlistRegistration from './pages/WaitlistRegistration.jsx'
 import WaitlistMonitor from './pages/WaitlistMonitor.jsx'
 import LicenseManagement from './pages/LicenseManagement.jsx'
-import SalesBackoffice from './pages/SalesBackoffice.jsx'
+import SalesBackoffice, { SalesNewAccount } from './pages/SalesBackoffice.jsx'
 import SalesTeam from './pages/SalesTeam.jsx'
 import ConsoleLayout from './console/ConsoleLayout.jsx'
 import DashboardPage from './console/DashboardPage.jsx'
@@ -204,10 +205,10 @@ function POSModeSync() {
   const { setStoreMode } = usePOSMode();
 
   React.useEffect(() => {
-    if (user && user.preferredPosMode) {
-      setStoreMode(user.preferredPosMode);
+    if (user && (user.preferredPosMode || user.allPosLayouts)) {
+      setStoreMode(activePosMode(user));
     }
-  }, [user?.preferredPosMode, setStoreMode]);
+  }, [user?.id, user?.preferredPosMode, user?.allPosLayouts, setStoreMode]);
 
   return null;
 }
@@ -453,6 +454,7 @@ export default function App() {
                               <Route path="/sales-hq" element={<SalesRoute><ConsoleLayout scope="sales" /></SalesRoute>}>
                                 <Route index element={<DashboardPage scope="sales" />} />
                                 <Route path="accounts" element={<SalesBackoffice />} />
+                                <Route path="new" element={<SalesNewAccount />} />
                                 <Route path="licences" element={<LicencesPage scope="sales" />} />
                                 <Route path="finance" element={<FinancePage scope="sales" />} />
                                 <Route path="activity" element={<ActivityPage scope="sales" />} />

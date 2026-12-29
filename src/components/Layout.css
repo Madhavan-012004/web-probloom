@@ -980,3 +980,27 @@
         box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5) !important;
     }
 }
+/* POS layout switcher, only for shops with "All POS layouts" */
+.header-pos-switch {
+    height: 32px;
+    max-width: 210px;
+    padding: 0 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-card, transparent);
+    color: var(--menu-text);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.header-pos-switch option {
+    color: #111827;
+    background: #fff;
+}
+
+@media (max-width: 768px) {
+    .header-pos-switch {
+        max-width: 110px;
+    }
+}

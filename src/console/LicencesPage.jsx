@@ -27,7 +27,7 @@ export default function LicencesPage({ scope }) {
 
     return (
         <div className="console-body">
-            {scope === 'hq' && <div className="hq-layout"><OfflineLicenseGenerator refreshList={reload} /></div>}
+            {scope === 'hq' && <OfflineLicenseGenerator refreshList={reload} />}
             <Card title={`Licences (${list.length})`} tools={<>
                 <select className="console-input" aria-label="State" value={status} onChange={e => setStatus(e.target.value)}>
                     <option value="">All states</option>

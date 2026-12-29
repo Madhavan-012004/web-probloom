@@ -3,12 +3,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { usePOSMode } from '../context/POSModeContext.jsx';
+import { posTypeName } from '../utils/posTypes.js'
 import { useLanguage } from '../context/LanguageContext.jsx';
-import { useMobileView } from '../context/MobileViewContext.jsx';
 import api from '../api/client.js';
 import PrinterSettingsModal from '../components/PrinterSettingsModal.jsx';
 import SwiggyIntegrationCard from '../components/SwiggyIntegrationCard.jsx';
-import { getLinePOSLocations, setLinePOSLocations } from './useLinePOS.js';
+import MailSettings from '../components/MailSettings.jsx';
+import { getVehicleLocations, saveVehicleLocations } from '../services/vehicleLocationService.js';
 import { safeSetItem, pruneStorageCaches } from '../utils/storageUtils.js';
 import './Profile.css';
 import './WaitlistMonitor.css';  // TV Monitor modal styles
@@ -36,14 +37,14 @@ function LinePOSViewToggle() {
     );
 }
 
-// ─── Line POS: Location Manager ──────────────────────────────────────────────
+// ─── Inventory locations. Godown (main stock) is built in and not listed ─────
 function LinePOSLocationManager() {
-    const [locs, setLocs] = useState(() => getLinePOSLocations().filter(l => l !== 'All'));
+    const [locs, setLocs] = useState(() => getVehicleLocations().filter(l => l !== 'Godown'));
     const [newLoc, setNewLoc] = useState('');
-    const save = (updated) => { setLocs(updated); setLinePOSLocations(updated); };
+    const save = (updated) => { setLocs(updated); saveVehicleLocations(updated); };
     const add = () => {
         const v = newLoc.trim();
-        if (!v || locs.includes(v)) return;
+        if (!v || v.toLowerCase() === 'godown' || locs.includes(v)) return;
         save([...locs, v]);
         setNewLoc('');
     };
@@ -55,7 +56,7 @@ function LinePOSLocationManager() {
                     value={newLoc}
                     onChange={e => setNewLoc(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && add()}
-                    placeholder="e.g. Vehicle 3, Warehouse…"
+                    placeholder="Type a location name…"
                     style={{ flex: 1, background: '#e2e8f0', border: 'none', padding: '10px 14px', borderRadius: '8px', fontSize: '13px' }}
                 />
                 <button
@@ -84,13 +85,12 @@ function LinePOSLocationManager() {
 export default function ProfilePage() {
     const { user, updateUser } = useAuth();
     const { theme, toggleTheme, accentColor, updateAccentColor } = useTheme();
-    const { mobileViewMode, setMobileViewMode } = useMobileView();
     const {
         language, setLanguage,
         printLanguage, setPrintLanguage,
         itemNameLanguage, setItemNameLanguage
     } = useLanguage();
-    const { setSupermarketMode, isRestaurant } = usePOSMode();
+    const { isRestaurant, isLine } = usePOSMode();
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState({ show: false, type: '', text: '' });
     const [showPrinterModal, setShowPrinterModal] = useState(false);
@@ -98,6 +98,8 @@ export default function ProfilePage() {
 
     const canEdit = ['owner', 'manager', 'stakeholder'].includes(user?.role?.toLowerCase());
     const isAdmin = ['owner', 'manager', 'stakeholder', 'admin'].includes(user?.role?.toLowerCase()) || Boolean(user?.isProBloomAdmin);
+    const mailRole = user?.isProBloomAdmin ? '' : user?.role?.toLowerCase();
+    const canUseMail = mailRole === 'owner' || mailRole === 'manager';
     const canManagePrinters = true; // Printer settings available for all operational roles including waiter/staff
 
     // Change Password States
@@ -162,7 +164,6 @@ export default function ProfilePage() {
         // Other Settings
         quickMode: user?.quickMode ?? false,
         manualQuantity: user?.manualQuantity ?? false,
-        preferredPosMode: user?.preferredPosMode || 'restaurant',
         menuLayout: user?.menuLayout || 'Side Menu',
         menuColorStyle: user?.menuColorStyle || 'MultiColor',
         menuItemColumnCount: user?.menuItemColumnCount ?? 5,
@@ -360,7 +361,6 @@ export default function ProfilePage() {
 
                 quickMode: localDeviceConfig.quickMode ?? user.quickMode ?? false,
                 manualQuantity: localDeviceConfig.manualQuantity ?? user.manualQuantity ?? false,
-                preferredPosMode: localDeviceConfig.preferredPosMode || user.preferredPosMode || 'restaurant',
                 menuLayout: localDeviceConfig.menuLayout || user.menuLayout || 'Side Menu',
                 menuColorStyle: localDeviceConfig.menuColorStyle || user.menuColorStyle || 'MultiColor',
                 menuItemColumnCount: localDeviceConfig.menuItemColumnCount ?? user.menuItemColumnCount ?? 5,
@@ -526,9 +526,6 @@ export default function ProfilePage() {
                         defaultPrintWithGst: formData.defaultPrintWithGst
                     };
                     updateUser(updatedUser);
-                    if (updatedUser.preferredPosMode) {
-                        setSupermarketMode(updatedUser.preferredPosMode === 'supermarket');
-                    }
                     showToast('success', 'Profile and settings updated successfully!');
                     return;
                 }
@@ -544,9 +541,6 @@ export default function ProfilePage() {
                 defaultPrintWithGst: formData.defaultPrintWithGst
             };
             updateUser(updatedLocalUser);
-            if (formData.preferredPosMode) {
-                setSupermarketMode(formData.preferredPosMode === 'supermarket');
-            }
             showToast('success', '✅ Device configuration & printer settings saved for this terminal!');
         } catch (error) {
             console.error('Save settings error:', error);
@@ -1109,6 +1103,7 @@ export default function ProfilePage() {
                                     {activeTab === 'printer' && '🖨️ Printers'}
                                     {activeTab === 'online' && '🌐 Online Orders'}
                                     {activeTab === 'whatsapp' && '💬 WhatsApp'}
+                                    {activeTab === 'email' && '✉️ Email'}
                                     {activeTab === 'stockCategories' && '📦 Stock Categories'}
                                     {activeTab === 'other' && '🎨 App & Layout Settings'}
                                     {activeTab === 'stakeholder' && '👥 Team Management'}
@@ -1126,6 +1121,7 @@ export default function ProfilePage() {
                                         { id: 'printer', label: '🖨️ Printers' },
                                         isAdmin && { id: 'online', label: '🌐 Online Orders' },
                                         isAdmin && { id: 'whatsapp', label: '💬 WhatsApp' },
+                                        canUseMail && { id: 'email', label: '✉️ Email' },
                                         isAdmin && { id: 'stockCategories', label: '📦 Stock Categories' },
                                         isAdmin && { id: 'other', label: '🎨 App & Layout Settings' },
                                         isAdmin && { id: 'stakeholder', label: '👥 Team Management' }
@@ -1181,6 +1177,11 @@ export default function ProfilePage() {
                                     <span className="admin-tab-icon">💬</span> WhatsApp
                                 </button>
                             )}
+                            {canUseMail && (
+                                <button className={`admin-tab ${activeTab === 'email' ? 'active' : ''}`} onClick={() => setActiveTab('email')}>
+                                    <span className="admin-tab-icon">✉️</span> Email
+                                </button>
+                            )}
                             {isAdmin && (
                                 <button className={`admin-tab ${activeTab === 'stockCategories' ? 'active' : ''}`} onClick={() => setActiveTab('stockCategories')}>
                                     <span className="admin-tab-icon">📦</span> Stock Categories
@@ -1207,6 +1208,7 @@ export default function ProfilePage() {
                                                     activeTab === 'printer' ? 'Printers' :
                                                         activeTab === 'online' ? 'Online Orders' :
                                                             activeTab === 'whatsapp' ? 'WhatsApp' :
+                                                                activeTab === 'email' ? 'Email' :
                                                                 activeTab === 'stockCategories' ? 'Stock Categories' :
                                                                     activeTab === 'other' ? 'App & Layout Settings' :
                                                                         activeTab === 'stakeholder' ? 'Team Management' :
@@ -1214,7 +1216,7 @@ export default function ProfilePage() {
                                                                                 activeTab === 'system' ? 'System Settings' : 'Settings'
                                 }</h2>
                                 <div className="admin-header-actions">
-                                    {(canEdit || canManagePrinters) && (
+                                    {(canEdit || canManagePrinters) && activeTab !== 'email' && (
                                         <button className="profile-save-btn top-save" onClick={handleSaveProfile} disabled={loading}>
                                             {loading ? 'Saving...' : '💾 Save All Changes'}
                                         </button>
@@ -1225,6 +1227,16 @@ export default function ProfilePage() {
                                 </div>
                             </div>
 
+
+                            {/* SECTION: EMAIL */}
+                            {activeTab === 'email' && canUseMail && (
+                                <MailSettings
+                                    isOwner={mailRole === 'owner'}
+                                    userEmail={user.email}
+                                    shopName={user.restaurantName}
+                                    showToast={showToast}
+                                />
+                            )}
 
                             {/* SECTION: COMPANY PROFILE */}
                             <div style={{ display: activeTab === 'profile' ? 'block' : 'none' }}>
@@ -1444,17 +1456,21 @@ export default function ProfilePage() {
                                 </div>
                             </div>
 
-                            {/* ── LINE POS SETTINGS ── */}
+                            {/* ── INVENTORY LOCATIONS (titled for Distributor POS only on distributor shops) ── */}
                             <div style={{ display: activeTab === 'pos' ? 'block' : 'none' }}>
-                                <div className="setting-section-header" style={{ color: '#475569', fontSize: '14px', fontWeight: '700', letterSpacing: '0.05em', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '16px' }}>🚚</span> DISTRIBUTOR POS SETTINGS
-                                </div>
+                                {isLine && (
+                                    <div className="setting-section-header" style={{ color: '#475569', fontSize: '14px', fontWeight: '700', letterSpacing: '0.05em', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span style={{ fontSize: '16px' }}>🚚</span> DISTRIBUTOR POS SETTINGS
+                                    </div>
+                                )}
                                 <div className="profile-card" style={{ padding: '25px', marginBottom: '30px' }}>
                                     {/* Location manager */}
                                     <div>
                                         <h4 style={{ margin: '0 0 6px', fontSize: '15px', fontWeight: '600', color: 'var(--text-primary)' }}>Inventory Locations</h4>
                                         <p style={{ margin: '0 0 14px', fontSize: '13px', color: '#64748b' }}>
-                                            Define locations (e.g. Godown, Vehicle 1, Vehicle 2) to group inventory. These appear as filters in the Distributor POS item grid.
+                                            {isLine
+                                                ? 'Add your vehicles or stores to group inventory. They appear as filters in the Distributor POS item grid.'
+                                                : 'Add the places where you keep stock, apart from the main stock (Godown).'}
                                         </p>
                                         <LinePOSLocationManager />
                                     </div>
@@ -2178,30 +2194,8 @@ export default function ProfilePage() {
 
                                             <div className="form-group-grid" style={{ marginTop: '15px' }}>
                                                 <div className="form-field">
-                                                    <label>Global App View Mode</label>
-                                                    <select className="form-input" value={mobileViewMode} onChange={(e) => setMobileViewMode(e.target.value)} style={{ fontWeight: '600' }}>
-                                                        <option value="auto">⚡ Auto (Adaptive)</option>
-                                                        <option value="mobile">📱 Always Mobile View</option>
-                                                        <option value="web">🖥️ Always Web View</option>
-                                                    </select>
-                                                </div>
-                                                <div className="form-field">
-                                                    <label>Preferred POS interface</label>
-                                                    <select name="preferredPosMode" className="form-input" value={formData.preferredPosMode || 'restaurant'} onChange={handleInputChange}>
-                                                        <option value="restaurant">Restaurant POS</option>
-                                                        <option value="supermarket">Supermarket POS</option>
-                                                        <option value="clothing">Clothing POS</option>
-                                                        <option value="poultry">Poultry Shop POS</option>
-                                                        <option value="line">Distributor POS (Salesman / Line)</option>
-                                                    </select>
-                                                </div>
-                                                <div className="form-field">
-                                                    <label>Choose Menu Layout</label>
-                                                    <select name="menuLayout" className="form-input" value={formData.menuLayout} onChange={handleInputChange}>
-                                                        <option value="Side Menu">Side Menu (Default)</option>
-                                                        <option value="Top Menu">Top Navigation</option>
-                                                        <option value="Grid">Full Grid View</option>
-                                                    </select>
+                                                    <label>Shop type</label>
+                                                    <input className="form-input" value={user?.allPosLayouts ? 'All POS layouts (switch from the top bar)' : posTypeName(user?.preferredPosMode)} readOnly title="Set by ProBloom. Contact support to change it." />
                                                 </div>
                                                 <div className="form-field">
                                                     <label>Menu Item Columns</label>

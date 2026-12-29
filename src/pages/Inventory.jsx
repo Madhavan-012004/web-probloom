@@ -9,7 +9,7 @@ import InvoiceOcrModal from '../components/InvoiceOcrModal';
 import A4LabelPrintModal from '../components/A4LabelPrintModal';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePOSMode } from '../context/POSModeContext.jsx';
-import { getVehicleLocations, getItemLocationStock, getItemTotalStock, setItemLocationStock, transferItemStock, addLocation, deleteLocation, getAssignedLocations } from '../services/vehicleLocationService.js';
+import { getVehicleLocations, getItemLocationStock, getItemTotalStock, setItemLocationStock, transferItemStock, addLocation, deleteLocation, getAssignedLocations, getAllLocationStocks, saveAllLocationStocks } from '../services/vehicleLocationService.js';
 import { getVendors } from '../services/vendorService.js';
 import { cacheMasterData, getCachedMasterData, getUserOfflineFlagKey } from '../services/OfflineSyncService.js';
 import { getItemImage, saveItemImage, formatImageUrl, compressImageBase64 } from '../services/itemImageService.js';
@@ -210,7 +210,7 @@ export default function Inventory() {
     const csvInputRef = useRef(null);
     const [transferData, setTransferData] = useState({
         fromLoc: 'Godown',
-        toLoc: 'Vehicle 1',
+        toLoc: '',
         quantity: ''
     });
 
@@ -239,7 +239,7 @@ export default function Inventory() {
     // Operation modes
     const [bulkEditMode, setBulkEditMode] = useState(false);
     const [bulkChanges, setBulkChanges] = useState({}); // { itemId: { currentStock, price, name } }
-    const { isClothing, isMarket } = usePOSMode();
+    const { isClothing, isMarket, isLine } = usePOSMode();
     const { user } = useAuth();
     const [toastMsg, setToastMsg] = useState('');
     const [selectedA4StockIds, setSelectedA4StockIds] = useState(new Set());
@@ -268,6 +268,11 @@ export default function Inventory() {
             }
         }
     }, [user, isOwnerOrManager]);
+
+    // Stock arriving from the server can name a location this device does not list yet
+    useEffect(() => {
+        if (isOwnerOrManager) setAvailableLocations(getVehicleLocations());
+    }, [items]);
 
     const toggleSelection = (id) => {
         setSelectedA4StockIds(prev => {
@@ -760,7 +765,7 @@ export default function Inventory() {
                 if (!isEditing) {
                     // For a brand new item created: assign initial stock to target location
                     currentLocMap[targetLoc] = totalStock;
-                    const locList = (availableLocations && availableLocations.length > 0) ? availableLocations : ['Godown', 'Vehicle 1', 'Vehicle 2', 'Vehicle 3', 'Vehicle 4', 'Vehicle 5'];
+                    const locList = (availableLocations && availableLocations.length > 0) ? availableLocations : ['Godown'];
                     locList.forEach(loc => {
                         if (loc !== targetLoc) currentLocMap[loc] = 0;
                     });
@@ -1368,7 +1373,7 @@ export default function Inventory() {
 
                             if (!existing) {
                                 // For a new item imported while viewing Vehicle 1 (or specific tab), set Godown & others to 0
-                                const locList = (availableLocations && availableLocations.length > 0) ? availableLocations : ['Godown', 'Vehicle 1', 'Vehicle 2', 'Vehicle 3', 'Vehicle 4', 'Vehicle 5'];
+                                const locList = (availableLocations && availableLocations.length > 0) ? availableLocations : ['Godown'];
                                 locList.forEach(loc => { locMap[loc] = 0; });
                                 locMap[targetLoc] = item.currentStock;
                             } else {
@@ -1410,7 +1415,7 @@ export default function Inventory() {
 
                             if (targetLoc !== 'Godown') {
                                 // If imported under Vehicle tab, ensure Godown isn't falsely inflated
-                                const locList = (availableLocations && availableLocations.length > 0) ? availableLocations : ['Godown', 'Vehicle 1', 'Vehicle 2', 'Vehicle 3', 'Vehicle 4', 'Vehicle 5'];
+                                const locList = (availableLocations && availableLocations.length > 0) ? availableLocations : ['Godown'];
                                 locList.forEach(loc => {
                                     if (loc !== targetLoc) locMap[loc] = 0;
                                 });
@@ -2279,7 +2284,7 @@ export default function Inventory() {
                 <div className="inventory-modal-overlay animate-fade-in">
                     <div className="inventory-modal category-manager-modal scale-in">
                         <div className="modal-header">
-                            <h2>🚚 Manage Storage Spaces & Vehicles</h2>
+                            <h2>{isLine ? '🚚 Manage Storage Spaces & Vehicles' : '📍 Inventory Locations'}</h2>
                             <button className="close-x" onClick={() => setShowLocationManagerModal(false)}>✕</button>
                         </div>
                         <div className="modal-form">
@@ -2287,7 +2292,7 @@ export default function Inventory() {
                                 <input
                                     type="text"
                                     className="inventory-input"
-                                    placeholder="Type new space or vehicle name (e.g. Vehicle 5, North Van, Warehouse B)..."
+                                    placeholder={isLine ? 'Type new space or vehicle name...' : 'Type a location name...'}
                                     value={newLocationInput}
                                     onChange={e => setNewLocationInput(e.target.value)}
                                     onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), handleAddLocationSpace())}
@@ -2313,11 +2318,11 @@ export default function Inventory() {
                                 {availableLocations.map(loc => (
                                     <div key={loc} className="cat-item-row">
                                         <div className="cat-item-info">
-                                            <div className="cat-icon-chip">{loc === 'Godown' ? '🏢' : '🚚'}</div>
+                                            <div className="cat-icon-chip">{loc === 'Godown' ? '🏢' : isLine ? '🚚' : '📍'}</div>
                                             <div>
                                                 <span style={{ fontWeight: 700 }}>{loc}</span>
                                                 <span style={{ fontSize: '11px', display: 'block', color: 'var(--text-muted)' }}>
-                                                    {loc === 'Godown' ? 'Central Godown / Main Store' : 'Distributor Biller Delivery Vehicle'}
+                                                    {loc === 'Godown' ? 'Central Godown / Main Store' : isLine ? 'Distributor Biller Delivery Vehicle' : 'Stock location'}
                                                 </span>
                                             </div>
                                         </div>
@@ -3219,7 +3224,7 @@ function ItemModal({ onSubmit, onClose, initialData, isEditing, scaleValue, allI
                                 onChange={(e) => f('storageLocation', e.target.value)}
                                 style={{ margin: 0, fontWeight: '600', color: 'var(--text-primary)' }}
                             >
-                                {(availableLocations && availableLocations.length > 0 ? availableLocations : ['Godown', 'Vehicle 1', 'Vehicle 2', 'Vehicle 3', 'Vehicle 4', 'Vehicle 5']).map(loc => (
+                                {(availableLocations && availableLocations.length > 0 ? availableLocations : ['Godown']).map(loc => (
                                     <option key={loc} value={loc}>
                                         {loc === 'Godown' ? '🏢 Godown (Central Warehouse)' : `🚚 ${loc}`}
                                     </option>
@@ -3367,7 +3372,7 @@ function AdjustModal({ item, onSubmit, onClose, scaleValue }) {
         quantity: 0,
         freeQuantity: 0,
         sourceLocation: 'Godown',
-        targetLocation: locations.find(l => l !== 'Godown') || 'Vehicle 1',
+        targetLocation: locations.find(l => l !== 'Godown') || '',
         reason: '',
         totalCost: 0,
         gstPercent: defaultGstPercent,
@@ -3466,21 +3471,23 @@ function AdjustModal({ item, onSubmit, onClose, scaleValue }) {
                             >
                                 ➖ Consume
                             </button>
-                            <button
-                                type="button"
-                                className={`type-toggle-btn ${adjustment.type === 'transfer' ? 'active' : ''}`}
-                                style={{
-                                    background: adjustment.type === 'transfer' ? '#8b5cf6' : 'var(--bg-secondary)',
-                                    color: adjustment.type === 'transfer' ? '#fff' : 'var(--text-color)',
-                                    border: '1px solid ' + (adjustment.type === 'transfer' ? '#8b5cf6' : 'var(--border)'),
-                                    fontWeight: 'bold',
-                                    borderRadius: '8px',
-                                    padding: '8px'
-                                }}
-                                onClick={() => setAdjustment({ ...adjustment, type: 'transfer' })}
-                            >
-                                🚚 Transfer Vehicle
-                            </button>
+                            {locations.length > 1 && (
+                                <button
+                                    type="button"
+                                    className={`type-toggle-btn ${adjustment.type === 'transfer' ? 'active' : ''}`}
+                                    style={{
+                                        background: adjustment.type === 'transfer' ? '#8b5cf6' : 'var(--bg-secondary)',
+                                        color: adjustment.type === 'transfer' ? '#fff' : 'var(--text-color)',
+                                        border: '1px solid ' + (adjustment.type === 'transfer' ? '#8b5cf6' : 'var(--border)'),
+                                        fontWeight: 'bold',
+                                        borderRadius: '8px',
+                                        padding: '8px'
+                                    }}
+                                    onClick={() => setAdjustment({ ...adjustment, type: 'transfer' })}
+                                >
+                                    🚚 Transfer Vehicle
+                                </button>
+                            )}
                         </div>
                     </div>
 

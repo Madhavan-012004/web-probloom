@@ -6,10 +6,21 @@ const LS_VEHICLE_LOCATIONS_KEY = 'km_vehicle_locations';
 const LS_VEHICLE_STOCKS_KEY = 'km_vehicle_inventory_stocks';
 const LS_EMP_VEHICLES_KEY = 'km_employee_assigned_vehicles';
 
-export const DEFAULT_LOCATIONS = ['Godown', 'Vehicle 1', 'Vehicle 2', 'Vehicle 3', 'Vehicle 4', 'Vehicle 5'];
+// Nothing is pre-created: only places that already hold stock or have staff assigned
+function locationsInUse() {
+    const names = new Set();
+    Object.values(getAllLocationStocks()).forEach(map => {
+        Object.entries(map || {}).forEach(([loc, qty]) => { if (parseFloat(qty) > 0) names.add(loc); });
+    });
+    Object.values(getEmployeeVehicles()).forEach(value => {
+        String(value).split(',').forEach(loc => names.add(loc.trim()));
+    });
+    ['Godown', 'All', 'Unassigned', ''].forEach(name => names.delete(name));
+    return Array.from(names).sort();
+}
 
 /**
- * Get all available inventory storage locations (Godown + Vehicles)
+ * Get all available inventory storage locations (Godown, the main stock, + the ones the shop created)
  */
 export function getVehicleLocations() {
     try {
@@ -21,7 +32,7 @@ export function getVehicleLocations() {
             }
         }
     } catch (_) { }
-    return DEFAULT_LOCATIONS;
+    return ['Godown', ...locationsInUse()];
 }
 
 /**

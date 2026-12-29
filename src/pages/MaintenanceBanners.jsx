@@ -1,12 +1,8 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
 import api from '../api/client.js'
-import { useTheme } from '../context/ThemeContext.jsx'
 import './MasterBackoffice.css'
 
 export default function MaintenanceBanners() {
-    const { theme, toggleTheme } = useTheme()
-    const navigate = useNavigate()
     const [banners, setBanners] = useState([])
     const [loading, setLoading] = useState(true)
     const [formData, setFormData] = useState({
@@ -46,6 +42,22 @@ export default function MaintenanceBanners() {
         setFormData(prev => ({ ...prev, [e.target.name]: value }))
     }
 
+    const fillSample = () => {
+        const today = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase()
+        const now = new Date()
+        // datetime-local shows local time; toISOString alone would give UTC
+        const local = ms => new Date(ms - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+        const from = local(now.getTime() + 30 * 60000)
+        const to = local(now.getTime() + 4.5 * 3600000)
+        setFormData({
+            title: `System Upgrade Today ${today} (04:00 PM – 08:00 PM)`,
+            message: `Please save progress and log out before 3:45 PM to avoid disruption`,
+            fromTime: from,
+            toTime: to,
+            isActive: true
+        })
+    }
+
     const handleSubmit = async (e) => {
         e.preventDefault()
         const newBanner = {
@@ -71,7 +83,7 @@ export default function MaintenanceBanners() {
         }
 
         setFormData({ ...formData, fromTime: '', toTime: '' })
-        alert('✓ Incident banner published successfully!')
+        alert('Banner published.')
     }
 
     const handleDelete = async (id) => {
@@ -92,110 +104,66 @@ export default function MaintenanceBanners() {
 
     return (
         <div className="hq-layout">
-            <div className="hq-ambient-glow hq-ambient-1"></div>
-            <div className="hq-ambient-glow hq-ambient-2"></div>
-
-            <nav className="hq-navbar">
-                <div className="hq-brand" onClick={() => navigate('/probloom-hq')} style={{ cursor: 'pointer' }}>
-                    <div className="hq-logo-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
-                    </div>
-                    <div className="hq-brand-text">
-                        <span className="hq-brand-title">ProBloom<span style={{ color: 'rgba(255,255,255,0.4)', fontWeight: '300' }}>HQ</span></span>
-                        <span className="hq-brand-subtitle">Maintenance Control Center</span>
-                    </div>
-                </div>
-                <div className="hq-nav-actions">
-                    <button className="hq-btn hq-btn-outline" onClick={() => navigate('/probloom-hq')}>
-                        ← Back to HQ Cluster
-                    </button>
-                    <button className="hq-logout-icon-btn" onClick={toggleTheme}>
-                        {theme === 'dark' ? '☀️' : '🌙'}
-                    </button>
-                </div>
-            </nav>
-
             <main className="hq-main">
-                <div className="hq-metrics-grid" style={{ gridTemplateColumns: '1fr', marginBottom: '2rem' }}>
-                    <form onSubmit={handleSubmit} style={{ background: 'rgba(24, 24, 27, 0.7)', padding: '2rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                            <h3 style={{ color: 'white', margin: 0 }}>Schedule Network Downtime & Top Notification Banner</h3>
-                            <button
-                                type="button"
-                                className="hq-btn hq-btn-outline"
-                                style={{ fontSize: '0.8rem', padding: '4px 10px' }}
-                                onClick={() => {
-                                    const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'SHORT', year: 'NUMERIC' }).toUpperCase();
-                                    const now = new Date();
-                                    const from = new Date(now.getTime() + 30 * 60000).toISOString().slice(0, 16);
-                                    const to = new Date(now.getTime() + 4.5 * 3600000).toISOString().slice(0, 16);
-                                    setFormData({
-                                        title: `System Upgrade Today ${todayStr} (04:00 PM – 08:00 PM)`,
-                                        message: `Please save progress and log out before 3:45 PM to avoid disruption`,
-                                        fromTime: from,
-                                        toTime: to,
-                                        isActive: true
-                                    });
-                                }}
-                            >
-                                ⚡ Fill Template from Reference
-                            </button>
-                        </div>
-                        <div className="hq-details-grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                            <div>
-                                <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', marginBottom: '0.5rem', fontSize: '0.85rem' }}>Display Title</label>
-                                <input type="text" name="title" required value={formData.title} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '0.75rem', background: 'rgba(0,0,0,0.3)', color: 'white', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px' }} />
+                <form onSubmit={handleSubmit} className="console-card">
+                    <div className="console-card-head">
+                        <h3>New banner</h3>
+                        <button type="button" className="hq-btn hq-btn-outline" onClick={fillSample}>Use sample text</button>
+                    </div>
+                    <div className="console-form-body">
+                        <div className="hq-input-grid">
+                            <div className="hq-input-group">
+                                <label htmlFor="banner-title">Title</label>
+                                <input id="banner-title" type="text" name="title" required value={formData.title} onChange={handleChange} />
                             </div>
-                            <div>
-                                <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', marginBottom: '0.5rem', fontSize: '0.85rem' }}>Message Subtitle</label>
-                                <input type="text" name="message" required value={formData.message} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '0.75rem', background: 'rgba(0,0,0,0.3)', color: 'white', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px' }} />
+                            <div className="hq-input-group">
+                                <label htmlFor="banner-message">Message</label>
+                                <input id="banner-message" type="text" name="message" required value={formData.message} onChange={handleChange} />
                             </div>
-                            <div>
-                                <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', marginBottom: '0.5rem', fontSize: '0.85rem' }}>Downtime Start Window</label>
-                                <input type="datetime-local" name="fromTime" required value={formData.fromTime} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '0.75rem', background: 'rgba(0,0,0,0.3)', color: 'white', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px' }} />
-                                <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.4)', marginTop: '4px', display: 'block' }}>Tenants will be blocked from logging in during this time.</span>
+                            <div className="hq-input-group">
+                                <label htmlFor="banner-from">Starts</label>
+                                <input id="banner-from" type="datetime-local" name="fromTime" required value={formData.fromTime} onChange={handleChange} />
+                                <span className="console-hint">Accounts cannot sign in during this time.</span>
                             </div>
-                            <div>
-                                <label style={{ display: 'block', color: 'rgba(255,255,255,0.7)', marginBottom: '0.5rem', fontSize: '0.85rem' }}>Expected Resume Window</label>
-                                <input type="datetime-local" name="toTime" required value={formData.toTime} onChange={handleChange} className="hq-input" style={{ width: '100%', padding: '0.75rem', background: 'rgba(0,0,0,0.3)', color: 'white', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px' }} />
+                            <div className="hq-input-group">
+                                <label htmlFor="banner-to">Ends</label>
+                                <input id="banner-to" type="datetime-local" name="toTime" required value={formData.toTime} onChange={handleChange} />
                             </div>
                         </div>
-                        <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                            <input type="checkbox" name="isActive" checked={formData.isActive} onChange={handleChange} style={{ width: '1.25rem', height: '1.25rem' }} />
-                            <label style={{ color: 'white', fontSize: '0.9rem' }}>Banner Enabled (Unchecking will bypass this timeframe)</label>
+                        <label className="console-check">
+                            <input type="checkbox" name="isActive" checked={formData.isActive} onChange={handleChange} />
+                            Banner is on
+                        </label>
+                        <div className="hq-modal-footer">
+                            <button type="submit" className="hq-btn hq-btn-prime">Publish banner</button>
                         </div>
-                        <button type="submit" className="hq-btn hq-btn-glow hq-btn-digital" style={{ marginTop: '1.5rem', padding: '0.75rem 2rem', fontSize: '1rem' }}>
-                            Publish Incident
-                        </button>
-                    </form>
-                </div>
+                    </div>
+                </form>
 
-                <h3 style={{ color: 'var(--hq-text-100)', marginBottom: '1rem' }}>Scheduled Exclusions</h3>
+                <h3 className="console-section">Scheduled banners</h3>
                 <div className="hq-table-container">
                     {loading ? (
-                        <div className="hq-empty-state"><div className="hq-spinner"></div><p>Fetching scheduled windows...</p></div>
+                        <div className="hq-empty-state"><div className="hq-spinner"></div><p>Loading banners...</p></div>
                     ) : banners.length === 0 ? (
-                        <div className="hq-empty-state"><p>No maintenance windows have been scheduled.</p></div>
+                        <div className="hq-empty-state"><p>No banners scheduled.</p></div>
                     ) : (
                         <table className="hq-data-table">
                             <thead>
                                 <tr>
-                                    <th>Status</th>
-                                    <th>Title</th>
-                                    <th>Offline Commences</th>
-                                    <th>Online ETA</th>
-                                    <th className="text-right">Overrides</th>
+                                    <th>State</th>
+                                    <th>Banner</th>
+                                    <th>Starts</th>
+                                    <th>Ends</th>
+                                    <th className="text-right">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {banners.map(b => (
                                     <tr key={b.id} className={!b.isActive ? 'hq-row-suspended' : ''}>
-                                        <td>{b.isActive ? <span className="hq-badge hq-badge-active">Armed</span> : <span className="hq-badge hq-badge-inactive">Disarmed</span>}</td>
+                                        <td>{b.isActive ? <span className="hq-badge hq-badge-active">On</span> : <span className="hq-badge">Off</span>}</td>
                                         <td>
-                                            <div className="hq-tenant-cell">
-                                                <div className="hq-tenant-name">{b.title}</div>
-                                                <div className="hq-tenant-sub">{b.message}</div>
-                                            </div>
+                                            <div className="hq-tenant-name">{b.title}</div>
+                                            <div className="hq-tenant-sub">{b.message}</div>
                                         </td>
                                         <td>{new Date(b.fromTime).toLocaleString()}</td>
                                         <td>{new Date(b.toTime).toLocaleString()}</td>
